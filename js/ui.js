@@ -413,6 +413,8 @@
       C.board = HC.Game.makeBoard(); HC.Save.save();
       return `It's ${name.toLowerCase()} now (day ${C.day}): ${S.weather.name.toLowerCase()}.${idx === 3 ? ' Snow plowing and salting jobs are on the board.' : ''}`;
     }])),
+    NIGHT: () => { const S = HC.session; S.time = Math.max(S.time, 19.75 * 60); return `It's ${HC.clock(S.time)}: dark out. Streetlights, yard lights and porch lights are on; press L in a vehicle for its lights. The day ends at ${HC.clock(HC.Game.DAY_END)}.`; },
+    DAY: () => { const S = HC.session; S.time = HC.Game.DAY_START; return `It's ${HC.clock(S.time)}: morning again.`; },
     BIGBUCKS: () => { HC.company.money += 1000000; HC.Save.save(); return `+${HC.money(1000000)} added to the bank.`; },
     HOLLOWADMIN: () => {
       const C = HC.company;
