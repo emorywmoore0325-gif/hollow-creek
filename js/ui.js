@@ -250,8 +250,10 @@
       <div class="buy-row"><button class="btn buy-pal" data-m="${m}" ${C.money < P.price ? 'disabled' : ''}>Buy a pallet ${HC.money(P.price)}</button></div></article>`).join('');
     const mul = `<article class="shop-item"><h4>Bulk mulch</h4><p>Dark hardwood mulch by the load unit (one unit mulches one bed tile). It's heaped in the pickup area: load it with a grapple or loader into a dump trailer or truck.</p>
       <div class="buy-row">${[1, 5, 10].map((n) => `<button class="btn buy-mulch" data-n="${n}" ${C.money < n * HC.MULCH_BUY ? 'disabled' : ''}>${n} unit${n > 1 ? 's' : ''} ${HC.money(n * HC.MULCH_BUY)}</button>`).join('')}</div></article>`;
+    const salt = HC.fillSalt ? `<article class="shop-item"><h4>Rock salt</h4><p>Bulk rock salt from the salt shed beside the pickup area, ${HC.money(HC.SALT_PRICE)} a unit. A tailgate spreader holds ${HC.SALT_CAP}. Drive a truck with a spreader onto the supply lot and press E, or tap below while it's parked here.</p>
+      <div class="buy-row"><button class="btn fill-salt" ${HC.saltTruckHere && HC.saltTruckHere() ? '' : 'disabled'}>Fill the salt spreader</button>${HC.saltTruckHere && HC.saltTruckHere() ? '' : '<span class="small">No spreader truck parked here</span>'}</div></article>` : '';
     const waiting = (HC.Landscape ? HC.Landscape.list() : []).filter((p) => !p.ride && sp && HC.inRect(p.x, p.y, sp.pickup));
-    return `<p class="small cat-note">Everything you buy here waits in the pickup area at ${esc(sp ? sp.name : 'the landscape supply')}. Pallets need <b>pallet forks</b> (skid steer, mini skid or tractor) and ride on a <b>flat deck trailer</b> or a <b>flatbed pickup</b>. Bulk mulch loads with a <b>grapple</b> or loader into a dump trailer or truck. On the job, park it near the marked tiles, climb out and hold click on each tile.${waiting.length ? ` Waiting for pickup: ${waiting.map((p) => HC.PALLETS[p.mat].name.toLowerCase()).join(', ')}.` : ''}</p><div class="shop-grid">${pal}${mul}</div>`;
+    return `<p class="small cat-note">Everything you buy here waits in the pickup area at ${esc(sp ? sp.name : 'the landscape supply')}. Pallets need <b>pallet forks</b> (skid steer, mini skid or tractor) and ride on a <b>flat deck trailer</b> or a <b>flatbed pickup</b>. Bulk mulch loads with a <b>grapple</b> or loader into a dump trailer or truck. On the job, park it near the marked tiles, climb out and hold click on each tile.${waiting.length ? ` Waiting for pickup: ${waiting.map((p) => HC.PALLETS[p.mat].name.toLowerCase()).join(', ')}.` : ''}</p><div class="shop-grid">${pal}${salt}${mul}</div>`;
   }
   function shopTab() {
     const C = HC.company, S = HC.session;
@@ -479,6 +481,7 @@
     return true;
   }
   const ACT = {
+    '.fill-salt'() { return HC.fillSalt(); },
     '.bid-timber'(d) { return HC.bidTimber(d.job, d.i); },
     '.take'(d) { const C = HC.company, j = (C.board || []).find((x) => x.id === +d.job); if (!j) return null; HC.Game.accept(j); return null; },
     '.counter'(d) {
@@ -629,7 +632,7 @@
     bind('#b-title', () => { HC.Save.save(); hide(); HC.session = null; title(); });
     // shop and job buttons are named actions, so a co-op friend working for this company sends them to the host to run
     const act = (sel, close) => bind(sel, (el) => doAct(sel, { ...el.dataset }, close));
-    act('.take', true); act('.bid-timber', true); act('.counter'); act('#b-invoice', true); act('#b-switch', true);
+    act('.take', true); act('.bid-timber', true); act('.fill-salt'); act('.counter'); act('#b-invoice', true); act('#b-switch', true);
     bind('.bid', (el) => { const inp = screen.querySelector(`.bid-in[data-id="${el.dataset.id}"]`); doAct('.bid', { id: el.dataset.id, amt: inp ? inp.value : 0 }); });
     for (const sel of ['.buy-used', '.buy-eq', '.buy-tr', '.buy-more', '.buy-att', '.buy-pal', '.buy-mulch', '.buy-exp', '.buy-home', '.buy-winter', '.buy-quarry', '.buy-yard', '.buy-saw', '.buy-saw2', '.svc', '.wear-oh', '.wear-haul', '.wear-scrap', '.buy-up', '.hire', '.fire', '.repair', '#b-repair-all', '#b-fuel-all']) act(sel);
     for (const sel of ['.sell-u', '.sell-t', '.sell-a']) bind(sel, (el) => armSell(el, () => { doAct(sel, { ...el.dataset }); return false; }));
@@ -788,7 +791,7 @@
     if (W.dumpSite) PLACES.push([W.dumpSite, 'D', '#56622f', 'County brush & stump dump']);
     if (HC.Homes) for (const L of HC.Homes.listed()) { const mine = HC.company.home === L.parcel; if (mine || !HC.company.home || true) PLACES.push([{ x: L.house.x, y: L.house.y, w: L.house.w, h: L.house.h }, mine ? '⌂' : '$', mine ? '#2f5a8a' : '#a8925a', mine ? 'Your home' : `${L.name} for sale · ${HC.money(L.price)}`]); }
     if (W.scrapyard) PLACES.push([W.scrapyard, 'X', '#6a6f75', 'Hollow Creek Salvage · scrap worn-out machines']);
-    if (W.supply) PLACES.push([W.supply, 'L', '#4f9a3c', 'Landscape supply · mulch, chips, firewood, pallets']);
+    if (W.supply) PLACES.push([W.supply, 'L', '#4f9a3c', 'Landscape supply · mulch, chips, firewood, pallets, rock salt']);
     if (W.quarry) PLACES.push([W.quarry, 'Q', '#7d8085', W.quarry.owned ? 'Your quarry · sells rock' : 'Quarry (for sale)']);
     for (const y of W.yards) if (y.owned || !y.coop) PLACES.push([y, y.id === 'firewood' ? 'F' : y.id === (HC.Net && HC.Net.homeYard) || y.id === 'hq' ? 'H' : 'Y', y.owned ? '#f07a22' : '#9a8f78', y.owned ? y.name + ' (yours)' : y.name + ' (for sale)']);
     const badge = (o, ch, col) => { const x = (o.x + o.w / 2) * sx, y = (o.y + o.h / 2) * sy, r = (big ? 9 : 5.5) * (big ? dpr : 1);

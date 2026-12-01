@@ -47,8 +47,10 @@
       damaged: [],
     });
     const dx = hx + Math.floor(hw / 2) - 1;
-    for (let y = hy + hh; y < h - 2; y++) { set(dx, y, T.GRAVEL); set(dx + 1, y, T.GRAVEL); }
-    lot.drive = { x: dx * TS, w: 2 * TS, y0: (hy + hh) * TS };
+    const PAVE = T.ASPHALT ?? T.GRAVEL; // a paved driveway from the road, and a wider apron to park on by the house
+    for (let y = hy + hh; y < h - 2; y++) { set(dx, y, PAVE); set(dx + 1, y, PAVE); }
+    for (let y = hy + hh; y < Math.min(h - 2, hy + hh + 3); y++) for (let x = Math.max(1, dx - 1); x <= Math.min(w - 2, dx + 2); x++) set(x, y, PAVE);
+    lot.drive = { x: dx * TS, w: 2 * TS, y0: (hy + hh) * TS, apron: { x: Math.max(1, dx - 1) * TS, y: (hy + hh) * TS, w: 4 * TS, h: 3 * TS } };
     lot.house = lot.houses[0];
 
     // Power line along the road

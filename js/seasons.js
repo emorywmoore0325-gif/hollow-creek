@@ -205,7 +205,7 @@
     }
   };
   // E at the landscape supply pickup with a spreader truck: fill it with salt
-  const inPickup = (u) => HC.world.supply && HC.world.supply.pickup && HC.inRect(u.x, u.y, { x: HC.world.supply.pickup.x - 30, y: HC.world.supply.pickup.y - 30, w: HC.world.supply.pickup.w + 60, h: HC.world.supply.pickup.h + 60 });
+  const inPickup = (u) => HC.world.supply && HC.inRect(u.x, u.y, { x: HC.world.supply.x - 40, y: HC.world.supply.y - 40, w: HC.world.supply.w + 80, h: HC.world.supply.h + 140 }); // anywhere on the landscape supply lot (the salt shed is by the pickup area)
   const baseInteract = U.interact;
   U.interact = function (u, S) {
     if (u && HC.hasSpreader(u.kind) && inPickup(u)) {
@@ -217,6 +217,16 @@
     }
     return baseInteract.apply(this, arguments);
   };
+  // the phone's Landscape supply page: fill a spreader truck that's parked at the supply
+  HC.fillSalt = function () {
+    const S = HC.session, u = Object.values(S.units).find((q) => HC.hasSpreader(q.kind) && inPickup(q));
+    if (!u) return `Park a truck with a salt spreader at ${HC.world.supply ? HC.world.supply.name : 'the landscape supply'} first (the salt shed is beside the pickup area).`;
+    const room = HC.SALT_CAP - Math.floor(u.salt || 0); if (room <= 0) return 'The spreader is already full.';
+    const n = Math.min(room, Math.floor(C().money / HC.SALT_PRICE)); if (n <= 0) return 'Not enough money for salt.';
+    C().money -= n * HC.SALT_PRICE; u.salt = (u.salt || 0) + n; S.time += 6; HC.Audio.cash(); HC.Save.save();
+    return `The supply's loader dumped ${n} units of rock salt into the ${HC.EQUIP[u.kind].short.toLowerCase()}'s spreader: ${HC.money(n * HC.SALT_PRICE)}.`;
+  };
+  HC.saltTruckHere = () => Object.values(HC.session.units).some((q) => HC.hasSpreader(q.kind) && inPickup(q));
   const baseHint = U.hint;
   U.hint = function (u, S) {
     if (u && HC.hasSpreader(u.kind) && inPickup(u)) return `E: fill the salt spreader (${Math.floor(u.salt || 0)}/${HC.SALT_CAP}, ${HC.money(HC.SALT_PRICE)} a unit)`;
@@ -231,21 +241,24 @@
     leaf_cleanup: { name: 'Fall Leaf Cleanup', color: '#c8742a', needs: ['mower'], disposal: 'place', blurb: 'Mulch the fallen leaves off the lawn with a mower.' },
   });
   HC.REQUESTS = HC.REQUESTS || {};
-  HC.REQUESTS.snow_plowing = ['We got buried last night. Can you plow the lot and the drive, and salt it?', 'Need the parking area plowed and salted before people slip.', 'The drive is drifted shut. Plow and salt, please.'];
+  HC.REQUESTS.snow_plowing = ['We got buried last night. Can you plow the driveway and salt it?', 'Need the drive plowed and salted before somebody slips.', 'The driveway is drifted shut. Plow and salt, please.'];
   HC.REQUESTS.leaf_cleanup = ['The yard is ankle deep in leaves.', 'Can you mulch up all these leaves before the snow?', 'Leaves everywhere. Mow them up for us?'];
   Object.assign(G.ESTIMATE, {
-    snow_plowing(tier) { return { pay: 260 + tier * 140, par: 30 + tier * 10, summary: 'A snowed-in parking area and drive to plow and salt' }; },
+    snow_plowing(tier) { return { pay: 190 + tier * 110, par: 25 + tier * 8, summary: 'A snowed-in driveway and parking apron to plow and salt' }; },
     leaf_cleanup(tier) { return { pay: 210 + tier * 110, par: 35 + tier * 12, summary: 'A lawn buried in fallen leaves to mulch up' }; },
   });
   const tilesIn = (z, f) => { for (let y = Math.floor(z.y / TS); y < Math.floor((z.y + z.h) / TS); y++) for (let x = Math.floor(z.x / TS); x < Math.floor((z.x + z.w) / TS); x++) f(x, y); };
   Object.assign(L.GEN, {
     snow_plowing(lot) {
       L.scatterTrees(lot, 3, ['pine', 'oak']);
-      const z = { x: TS * 2, y: Math.max(TS * 2, lot.roadY - TS * 9), w: lot.pw - TS * 4, h: TS * 6 };
+      // the driveway (from the house to the road) and the parking apron by the house are snowed in; the lawn isn't plowed
+      const d = lot.drive, ap = d.apron || { x: d.x - TS, y: d.y0, w: d.w + 2 * TS, h: 3 * TS }, y1 = lot.roadY;
+      const z = { x: Math.min(ap.x, d.x), y: ap.y, w: Math.max(ap.x + ap.w, d.x + d.w) - Math.min(ap.x, d.x), h: y1 - ap.y };
       lot.trees = lot.trees.filter((t) => !HC.circleRectHit(t.x, t.y, t.trunkR + 20, z));
       lot.snowUnder = true;
-      const snow = (x, y) => { const t = lot.tiles[y * lot.w + x]; if (t !== T.WATER) lot.set(x, y, T.SNOW); };
-      tilesIn(z, snow); if (lot.drive) tilesIn(lot.drive, snow);
+      const paved = [T.ASPHALT, T.GRAVEL, T.PAVER];
+      const snow = (x, y) => { const t = lot.tiles[y * lot.w + x]; if (paved.includes(t)) lot.set(x, y, T.SNOW); };
+      tilesIn(ap, snow); tilesIn({ x: d.x, y: d.y0, w: d.w, h: y1 - d.y0 }, snow);
       lot.zone = z;
     },
     leaf_cleanup(lot) {
@@ -263,7 +276,7 @@
       world.snowUnder = new Map(); world.snowPiles = [];
       for (let y = p.gy - 2; y < p.gy + p.ph + 2; y++) for (let x = p.gx; x < p.gx + p.pw; x++) {
         const i = y * world.w + x; if (world.tiles[i] !== T.SNOW) continue;
-        world.snowUnder.set(i, world.zone && HC.inRect((x + 0.5) * TS, (y + 0.5) * TS, world.zone) ? T.ROAD : T.GRAVEL);
+        world.snowUnder.set(i, T.ASPHALT ?? T.ROAD); // blacktop under the snow
       }
     }
     return r;
@@ -276,9 +289,9 @@
       const okSnow = Math.floor(S.init.snow * 0.05), needSalt = Math.floor(S.init.snow * 0.7);
       const z = HC.world.zone, inner = z && { x: z.x + TS * 1.5, y: z.y + TS * 1.5, w: z.w - TS * 3, h: z.h - TS * 3 };
       const blocking = (S.lot.snowPiles || []).filter((p) => inner && p.n > 3 && HC.inRect(p.x, p.y, inner)).length;
-      return [{ label: 'Plow the lot and the drive', n: snow <= okSnow ? 1 : 0, of: 1, left: Math.max(0, snow - okSnow) },
+      return [{ label: 'Plow the driveway and apron', n: snow <= okSnow ? 1 : 0, of: 1, left: Math.max(0, snow - okSnow) },
         { label: 'Push the snow piles to the edges', n: blocking ? 0 : 1, of: 1, left: blocking },
-        { label: 'Salt the pavement', n: Math.min(salt, needSalt), of: needSalt, left: Math.max(0, needSalt - salt) }];
+        { label: 'Salt the driveway', n: Math.min(salt, needSalt), of: needSalt, left: Math.max(0, needSalt - salt) }];
     },
     leaf_cleanup(S) {
       const leaves = count(S, (t) => t === T.LEAVES);

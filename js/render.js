@@ -2118,7 +2118,7 @@
   // ---------- ground texture ----------
   const TILE_COL = {
     [T.GRASS]: '#7cc24f', [T.TALL]: '#64a63e', [T.DIRT]: '#a5805a', [T.GRAVEL]: '#aea692', [T.ROAD]: '#9a978a',
-    [T.MULCH]: '#83502d', [T.SOD]: '#5fd14c', [T.PAVER]: '#d6c4a4', [T.BED]: '#5c3b25', [T.MOWED]: '#86cc58', [T.WATER]: '#6b6a4a', [T.FIELD]: '#6f8a3a', [T.QUARRY]: '#b0a58f', [T.DIRTROAD]: '#97815f', [T.ROCKFACE]: '#b39470', [T.SNOW]: '#f4f7fa', [T.SALT]: '#6c7076', [T.LEAVES]: '#9a7a3a',
+    [T.MULCH]: '#83502d', [T.SOD]: '#5fd14c', [T.PAVER]: '#d6c4a4', [T.BED]: '#5c3b25', [T.MOWED]: '#86cc58', [T.WATER]: '#6b6a4a', [T.FIELD]: '#6f8a3a', [T.QUARRY]: '#b0a58f', [T.DIRTROAD]: '#97815f', [T.ROCKFACE]: '#b39470', [T.SNOW]: '#f4f7fa', [T.SALT]: '#6c7076', [T.LEAVES]: '#9a7a3a', [T.ASPHALT]: '#4a4c50',
   };
   const mix = (a, b, t) => { const A = parseInt(a.slice(1), 16), B = parseInt(b.slice(1), 16); const ch = (sh) => Math.round(((A >> sh) & 255) * (1 - t) + ((B >> sh) & 255) * t); return '#' + ((1 << 24) | (ch(16) << 16) | (ch(8) << 8) | ch(0)).toString(16).slice(1); };
   const hash = (x, y, s = 0) => {
@@ -2175,6 +2175,7 @@
       case T.DIRT: dots('rgba(110,82,52,0.6)', 6, 3); dots('#8d6c48', 4); dots('#b08e66', 3, 1); dots('#9a948a', 2, 2); if (hash(x, y, 33) < 0.12) { g.strokeStyle = 'rgba(80,58,36,0.6)'; g.lineWidth = 1; g.beginPath(); const a3 = hash(x, y, 34) * 3; g.moveTo(px + G / 2 - Math.cos(a3) * 5, py + G / 2 - Math.sin(a3) * 5); g.lineTo(px + G / 2 + Math.cos(a3) * 5, py + G / 2 + Math.sin(a3) * 5); g.stroke(); } break; // pebbles and the odd twig
       case T.GRAVEL: dots('#8f887a', 6); dots('#a49d8e', 6); dots('#ddd7ca', 5, 1); dots('#6f6a60', 3, 1); break;
       case T.ROAD: dots('#8a877a', 4); break;
+      case T.ASPHALT: dots('#3e4044', 5); dots('#5e6064', 4, 1); break; // a blacktop drive
       case T.MULCH: dots('#a96d40', 6); break;
       case T.BED: dots('#7a4f30', 5); break;
       case T.SOD: g.fillStyle = '#4fb340'; g.fillRect(px, py + 7, G, 1); g.fillRect(px + 7, py, 1, 7); break;
@@ -2619,6 +2620,13 @@
       for (const rk of st.racks) { const rx = U(rk.x), rz = U(rk.y), ry = gh(rk.x, rk.y);
         for (let i = 0; i < 5; i++) parts.push(P('box', ['#b58a5a', '#9a7048'][i % 2], [rx, ry + (0.15 + i * 0.24) * m, rz], [2.4 * m, 0.23 * m, 0.42 * m]));
         parts.push(P('box', '#6b4a2b', [rx - 1.25 * m, ry + 0.65 * m, rz], [0.08 * m, 1.3 * m, 0.08 * m]), P('box', '#6b4a2b', [rx + 1.25 * m, ry + 0.65 * m, rz], [0.08 * m, 1.3 * m, 0.08 * m])); }
+    }
+    if (world.supply && world.supply.pickup) { // the salt shed: concrete block walls, a blue hoop roof, a white heap of rock salt, a sign
+      const pk = world.supply.pickup, sx = U(pk.x + pk.w) + 1.2, sz = U(pk.y) - 1.2, y = gh(pk.x + pk.w, pk.y);
+      parts.push(P('box', '#b9b6ae', [sx - 1.1, y + 0.35, sz], [0.18, 0.7, 2.2]), P('box', '#b9b6ae', [sx + 1.1, y + 0.35, sz], [0.18, 0.7, 2.2]), P('box', '#b9b6ae', [sx, y + 0.35, sz - 1.1], [2.4, 0.7, 0.18]));
+      for (let i = 0; i < 7; i++) { const a = (i / 6) * Math.PI; parts.push(P('box', '#2f5aa8', [sx - Math.cos(a) * 1.15, y + 0.7 + Math.sin(a) * 0.9, sz], [0.42, 0.06, 2.3], [0, 0, a - Math.PI / 2])); }
+      parts.push(P('cone', '#f2f4f6', [sx, y + 0.5, sz + 0.1], [1.7, 0.95, 1.6]), P('cone', '#e4e8ec', [sx + 0.35, y + 0.35, sz + 0.5], [0.9, 0.55, 0.8]));
+      parts.push(P('box', '#5a3a26', [sx + 1.6, y + 0.5, sz + 1.0], [0.08, 1.0, 0.08]), P('box', '#ffffff', [sx + 1.6, y + 0.95, sz + 1.0], [0.06, 0.4, 0.9]), P('box', '#2f5aa8', [sx + 1.63, y + 1.02, sz + 1.0], [0.01, 0.12, 0.8]));
     }
     if (world.supply) { // landscape supply: concrete-block bins full of dyed mulch, a yard loader, a parked dump truck
       const sp = world.supply;
@@ -3817,7 +3825,7 @@
     for (const c of (HC.company && HC.company.contracts) || []) if (c.status === 'bidding' || c.status === 'won') labels.push([c.x, c.y, c.status === 'won' ? `Your state contract · ${c.road}` : `Storm damage · ${c.road} (bids open)`]);
     for (const hs of world.houses) if (hs.label) labels.push([hs.x + hs.w / 2, hs.y + hs.h / 2, hs.label]);
     for (const yd of world.yards) labels.push([yd.x + yd.w / 2, yd.y + yd.h * 0.35, yd.owned ? `${yd.name} · equipment yard` : `${yd.name} · for sale ${HC.money(yd.price)}`]);
-    if (world.supply) { const sp = world.supply; labels.push([sp.x + sp.w / 2, sp.y + sp.h * 0.35, `${sp.name} · buys mulch ${HC.money(HC.MULCH_PRICE)}, chips ${HC.money(HC.CHIP_PRICE)}/unit`]); labels.push([sp.pad.x + sp.pad.w / 2, sp.pad.y + sp.pad.h / 2, 'Mulch sales pad']); }
+    if (world.supply) { const sp = world.supply; labels.push([sp.x + sp.w / 2, sp.y + sp.h * 0.35, `${sp.name} · buys mulch ${HC.money(HC.MULCH_PRICE)}, chips ${HC.money(HC.CHIP_PRICE)}/unit`]); if (sp.pickup) labels.push([sp.pickup.x + sp.pickup.w + 38, sp.pickup.y - 38, `Rock salt · ${HC.money(HC.SALT_PRICE || 16)}/unit · E with a spreader truck`]); labels.push([sp.pad.x + sp.pad.w / 2, sp.pad.y + sp.pad.h / 2, 'Mulch sales pad']); }
     if (world.quarry) { const q = world.quarry; labels.push([q.x + q.w / 2, q.y + q.h * 0.4, q.owned ? `${q.name} · sells rocks ${HC.money(HC.ROCK_PRICE)} each` : `${q.name} · for sale ${HC.money(q.price)}`]); labels.push([q.pad.x + q.pad.w / 2, q.pad.y + q.pad.h / 2, 'Rock sales pad']); }
     for (const t of S.trailers) if (!t.hitch && !HC.Units.isBed(t) && !(HC.EQUIP[t.kind] && HC.EQUIP[t.kind].move)) labels.push([t.x, t.y, HC.TRAILERS[t.kind].name + (HC.Units.isDump(t) && t.load ? ` ${t.load}/${HC.Game.trailerCap(t)}` : '')]);
     octx.font = '600 11px "JetBrains Mono", ui-monospace, monospace';
