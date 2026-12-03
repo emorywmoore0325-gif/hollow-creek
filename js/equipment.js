@@ -918,22 +918,34 @@
   // A tile of tall grass is a 3 x 3 grid of 1 m patches; the deck cuts the patches it passes over, so a narrow
   // deck takes three passes down a strip and a wide one just one. A tile counts as mowed once 8 of 9 are cut.
   const PXM = 32 / 3;
+  // the mower deck sweeps the whole strip it passed over since the last frame (no uncut stripes at speed or on a laggy frame),
+  // in 1/3-tile patches; a tile turns to mowed lawn once 8 of its 9 patches are cut, and the 3D blades drop the moment they're hit
   function mowDeck(u, S, deckM) {
     const W = S.lot, c = Math.cos(u.a), sn = Math.sin(u.a), half = (deckM * PXM) / 2, ahead = u.r * 0.55;
     const cx = u.x + c * ahead, cy = u.y + sn * ahead;
     W.cut = W.cut || new Map();
     let cutNow = 0, tall = false;
-    for (let s2 = -half; s2 <= half + 0.01; s2 += 3) {
-      const x = cx - sn * s2, y = cy + c * s2, { tx, ty } = tileAt(x, y);
-      const t = HC.Lot.tile(W, x, y);
-      if (t === T.GRASS || t === T.LEAVES) { HC.Game.setTile(tx, ty, T.MOWED); if (t === T.LEAVES && Math.random() < 0.3) HC.Game.dust(x, y, HC.pick(['#c8642a', '#e0a030', '#a8442a']), 2, 60); continue; } // a mulching deck eats leaves
-      if (t !== T.TALL) continue;
-      tall = true;
-      const idx = ty * W.w + tx, bit = 1 << (Math.min(2, Math.floor((y - ty * TS) / (TS / 3))) * 3 + Math.min(2, Math.floor((x - tx * TS) / (TS / 3))));
-      const m = W.cut.get(idx) || 0;
-      if (m & bit) continue;
-      const nm = m | bit; cutNow++;
+    const last = u.mowAt && HC.dist(u.mowAt.x, u.mowAt.y, cx, cy) < 40 ? u.mowAt : { x: cx, y: cy, a: u.a };
+    const dist = HC.dist(last.x, last.y, cx, cy), steps = Math.max(1, Math.ceil(dist / 3)), dA = HC.angDiff(u.a, last.a);
+    const hitMask = new Map();
+    for (let k = 1; k <= steps; k++) {
+      const f = k / steps, px = last.x + (cx - last.x) * f, py = last.y + (cy - last.y) * f, a = last.a + dA * f, ca = Math.cos(a), sa = Math.sin(a);
+      for (let s2 = -half; s2 <= half + 0.01; s2 += 2.5) {
+        const x = px - sa * s2, y = py + ca * s2, { tx, ty } = tileAt(x, y);
+        const t = HC.Lot.tile(W, x, y);
+        if (t === T.GRASS || t === T.LEAVES) { HC.Game.setTile(tx, ty, T.MOWED); if (t === T.LEAVES && Math.random() < 0.05) HC.Game.dust(x, y, HC.pick(['#c8642a', '#e0a030', '#a8442a']), 2, 60); continue; } // a mulching deck eats leaves
+        if (t !== T.TALL) continue;
+        tall = true;
+        const idx = ty * W.w + tx, bit = 1 << (Math.min(2, Math.floor((y - ty * TS) / (TS / 3))) * 3 + Math.min(2, Math.floor((x - tx * TS) / (TS / 3))));
+        hitMask.set(idx, (hitMask.get(idx) || 0) | bit);
+      }
+    }
+    u.mowAt = { x: cx, y: cy, a: u.a };
+    for (const [idx, bits] of hitMask) {
+      const m = W.cut.get(idx) || 0, nm = m | bits; if (nm === m) continue;
+      cutNow++; HC.Render.grassCut && HC.Render.grassCut(idx, bits & ~m);
       let n = 0; for (let b = nm; b; b &= b - 1) n++;
+      const tx = idx % W.w, ty = Math.floor(idx / W.w);
       if (n >= 8) { W.cut.delete(idx); HC.Game.setTile(tx, ty, T.MOWED); } else { W.cut.set(idx, nm); HC.Render.setTile(tx, ty); }
     }
     return { cutNow, tall };
@@ -944,7 +956,7 @@
       const spec = HC.EQUIP[k];
       U.tank(u, dt, spec, u.inTall ? 0.78 : 1); // thick grass loads the blades and slows you down
       u.working = u.moving && canRun(u) && !S.trailers.some((t) => U.onDeck(t, u));
-      if (!u.working) { u.inTall = false; return; }
+      if (!u.working) { u.inTall = false; u.mowAt = null; return; }
       const r = mowDeck(u, S, spec.deck || 1.2);
       u.inTall = r.tall;
       if (r.tall && Math.random() < 0.6) { // clippings blow out the side chute

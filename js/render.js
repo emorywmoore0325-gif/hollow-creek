@@ -2625,12 +2625,32 @@
         for (let i = 0; i < 5; i++) parts.push(P('box', ['#b58a5a', '#9a7048'][i % 2], [rx, ry + (0.15 + i * 0.24) * m, rz], [2.4 * m, 0.23 * m, 0.42 * m]));
         parts.push(P('box', '#6b4a2b', [rx - 1.25 * m, ry + 0.65 * m, rz], [0.08 * m, 1.3 * m, 0.08 * m]), P('box', '#6b4a2b', [rx + 1.25 * m, ry + 0.65 * m, rz], [0.08 * m, 1.3 * m, 0.08 * m])); }
     }
-    if (world.supply && world.supply.pickup) { // the salt shed: concrete block walls, a blue hoop roof, a white heap of rock salt, a sign
-      const pk = world.supply.pickup, sx = U(pk.x + pk.w) + 1.2, sz = U(pk.y) - 1.2, y = gh(pk.x + pk.w, pk.y);
-      parts.push(P('box', '#b9b6ae', [sx - 1.1, y + 0.35, sz], [0.18, 0.7, 2.2]), P('box', '#b9b6ae', [sx + 1.1, y + 0.35, sz], [0.18, 0.7, 2.2]), P('box', '#b9b6ae', [sx, y + 0.35, sz - 1.1], [2.4, 0.7, 0.18]));
-      for (let i = 0; i < 7; i++) { const a = (i / 6) * Math.PI; parts.push(P('box', '#2f5aa8', [sx - Math.cos(a) * 1.15, y + 0.7 + Math.sin(a) * 0.9, sz], [0.42, 0.06, 2.3], [0, 0, a - Math.PI / 2])); }
-      parts.push(P('cone', '#f2f4f6', [sx, y + 0.5, sz + 0.1], [1.7, 0.95, 1.6]), P('cone', '#e4e8ec', [sx + 0.35, y + 0.35, sz + 0.5], [0.9, 0.55, 0.8]));
-      parts.push(P('box', '#5a3a26', [sx + 1.6, y + 0.5, sz + 1.0], [0.08, 1.0, 0.08]), P('box', '#ffffff', [sx + 1.6, y + 0.95, sz + 1.0], [0.06, 0.4, 0.9]), P('box', '#2f5aa8', [sx + 1.63, y + 1.02, sz + 1.0], [0.01, 0.12, 0.8]));
+    if (world.supply && world.supply.pickup) { // road salt storage, after the photo: a tall white fabric hoop building on a row of concrete blocks, steel trusses inside, open at the front, tan salt heaps
+      const sp = world.supply, m = (v) => v / 3, x0 = U(sp.x) + 1.2, z0 = U(sp.y) + 8.9, Wm = 11, Lm = 15, R = m(Wm / 2), cx = x0 + R, L = m(Lm), y0 = gh(sp.x + (0.7 + 2) * TS, sp.y + 11.4 * TS);
+      const WALL = m(1.4), BL = '#bcb8af', FAB = '#f4f5f2', TR = '#9aa1a8', SALT = '#d6cbb3', SALT2 = '#c9bda3', N = 16;
+      // concrete block pony walls down both long sides (the blocks show on the outside), and a block back wall
+      for (const sd of [-1, 1]) for (let k = 0; k < 10; k++) { const z = z0 + m(0.75) + k * m(1.5); parts.push(P('box', BL, [cx + sd * (R - m(0.4)), y0 + WALL / 2, z], [m(0.8), WALL, m(1.45)]), P('box', '#a8a49b', [cx + sd * (R - m(0.4)), y0 + WALL + 0.004, z], [m(0.76), 0.01, m(1.4)])); }
+      for (let k = 0; k < 8; k++) parts.push(P('box', BL, [x0 + m(0.75) + k * m(1.5), y0 + WALL / 2, z0 + m(0.4)], [m(1.45), WALL, m(0.8)]));
+      // the fabric skin: a half-cylinder over the walls (open at the front end), and a fabric gable closing the back
+      for (let i = 0; i < N; i++) {
+        const a0 = (i / N) * Math.PI, a1 = ((i + 1) / N) * Math.PI, am = (a0 + a1) / 2, len = 2 * R * Math.sin((a1 - a0) / 2) + 0.012;
+        parts.push(P('box', FAB, [cx - Math.cos(am) * R, y0 + WALL + Math.sin(am) * R, z0 + L / 2], [len, m(0.06), L], [0, 0, Math.PI / 2 - am]));
+      }
+      for (let y = 0; y < R; y += m(0.4)) { const hw = Math.sqrt(Math.max(0, R * R - y * y)); parts.push(P('box', FAB, [cx, y0 + WALL + y + m(0.2), z0 + 0.01], [hw * 2, m(0.42), m(0.06)])); }
+      // steel truss arches (an outer and an inner chord with webbing) every 2.5 m, seen through the open front
+      for (let z = z0 + m(1.2); z < z0 + L; z += m(2.5)) for (let i = 0; i < N; i++) {
+        const a0 = (i / N) * Math.PI, a1 = ((i + 1) / N) * Math.PI, am = (a0 + a1) / 2, ri = R - m(0.55), len = 2 * ri * Math.sin((a1 - a0) / 2) + 0.01;
+        parts.push(P('box', TR, [cx - Math.cos(am) * ri, y0 + WALL + Math.sin(am) * ri, z], [len, m(0.09), m(0.09)], [0, 0, Math.PI / 2 - am]), P('box', TR, [cx - Math.cos(a0) * (R - m(0.3)), y0 + WALL + Math.sin(a0) * (R - m(0.3)), z], [m(0.5), m(0.05), m(0.05)], [0, 0, a0]));
+      }
+      for (const sd of [-1, 0.33, -0.33, 1]) parts.push(P('box', TR, [cx + sd * R * 0.62, y0 + WALL + R * (sd === 1 || sd === -1 ? 0.78 : 0.98), z0 + L / 2], [m(0.06), m(0.06), L], [0, 0, 0])); // purlins
+      parts.push(P('box', '#2a2b2d', [cx, y0 + WALL + R + m(0.3), z0 + L - m(0.2)], [m(0.4), m(0.3), m(0.3)]), P('box', '#ffe9b0', [cx, y0 + WALL + R + m(0.18), z0 + L - m(0.05)], [m(0.3), m(0.08), m(0.05)])); // floodlight over the door
+      // salt: a big heap against the back, a second heap, and a spill out the open front
+      for (const [fx, fz, r, h] of [[0.55, 0.32, 5.2, 4.6], [0.28, 0.55, 3.8, 3.2], [0.72, 0.62, 3.2, 2.6], [0.45, 0.85, 3.0, 1.4], [0.6, 1.03, 2.2, 0.6]]) parts.push(P('cone', h > 3 ? SALT : SALT2, [x0 + m(Wm) * fx, y0 + m(h) / 2, z0 + L * fz], [m(r * 2), m(h), m(r * 1.8)]));
+      // a sign at the entrance and a guard rail along the drive
+      const gx = x0 + m(Wm) + m(1.4), gz = z0 + L + m(0.4);
+      parts.push(P('box', '#4a4f56', [gx - m(0.6), y0 + m(1.0), gz], [m(0.1), m(2.0), m(0.1)]), P('box', '#4a4f56', [gx + m(0.6), y0 + m(1.0), gz], [m(0.1), m(2.0), m(0.1)]),
+        P('box', '#1f4f9a', [gx, y0 + m(1.75), gz], [m(1.6), m(0.7), m(0.06)]), P('box', '#ffffff', [gx, y0 + m(1.85), gz + m(0.04)], [m(1.3), m(0.16), m(0.01)]), P('box', '#ffffff', [gx, y0 + m(1.62), gz + m(0.04)], [m(0.9), m(0.1), m(0.01)]));
+      for (let k = 0; k < 4; k++) parts.push(P('box', '#9aa0a6', [x0 + m(Wm) + m(0.6), y0 + m(0.55), z0 + L - m(1.5) - k * m(2)], [m(0.06), m(0.3), m(2.0)]), P('box', '#6a6e72', [x0 + m(Wm) + m(0.6), y0 + m(0.3), z0 + L - m(0.5) - k * m(2)], [m(0.1), m(0.6), m(0.1)]));
     }
     if (world.supply) { // landscape supply: concrete-block bins full of dyed mulch, a yard loader, a parked dump truck
       const sp = world.supply;
@@ -3829,7 +3849,7 @@
     for (const c of (HC.company && HC.company.contracts) || []) if (c.status === 'bidding' || c.status === 'won') labels.push([c.x, c.y, c.status === 'won' ? `Your state contract · ${c.road}` : `Storm damage · ${c.road} (bids open)`]);
     for (const hs of world.houses) if (hs.label) labels.push([hs.x + hs.w / 2, hs.y + hs.h / 2, hs.label]);
     for (const yd of world.yards) labels.push([yd.x + yd.w / 2, yd.y + yd.h * 0.35, yd.owned ? `${yd.name} · equipment yard` : `${yd.name} · for sale ${HC.money(yd.price)}`]);
-    if (world.supply) { const sp = world.supply; labels.push([sp.x + sp.w / 2, sp.y + sp.h * 0.35, `${sp.name} · buys mulch ${HC.money(HC.MULCH_PRICE)}, chips ${HC.money(HC.CHIP_PRICE)}/unit`]); if (sp.pickup) labels.push([sp.pickup.x + sp.pickup.w + 38, sp.pickup.y - 38, `Rock salt · ${HC.money(HC.SALT_PRICE || 16)}/unit · E with a spreader truck`]); labels.push([sp.pad.x + sp.pad.w / 2, sp.pad.y + sp.pad.h / 2, 'Mulch sales pad']); }
+    if (world.supply) { const sp = world.supply; labels.push([sp.x + sp.w / 2, sp.y + sp.h * 0.35, `${sp.name} · buys mulch ${HC.money(HC.MULCH_PRICE)}, chips ${HC.money(HC.CHIP_PRICE)}/unit`]); labels.push([sp.x + 2.7 * TS, sp.y + 9.5 * TS, `Salt storage · rock salt ${HC.money(HC.SALT_PRICE || 16)}/unit · E with a spreader truck`]); labels.push([sp.pad.x + sp.pad.w / 2, sp.pad.y + sp.pad.h / 2, 'Mulch sales pad']); }
     if (world.quarry) { const q = world.quarry; labels.push([q.x + q.w / 2, q.y + q.h * 0.4, q.owned ? `${q.name} · sells rocks ${HC.money(HC.ROCK_PRICE)} each` : `${q.name} · for sale ${HC.money(q.price)}`]); labels.push([q.pad.x + q.pad.w / 2, q.pad.y + q.pad.h / 2, 'Rock sales pad']); }
     for (const t of S.trailers) if (!t.hitch && !HC.Units.isBed(t) && !(HC.EQUIP[t.kind] && HC.EQUIP[t.kind].move)) labels.push([t.x, t.y, HC.TRAILERS[t.kind].name + (HC.Units.isDump(t) && t.load ? ` ${t.load}/${HC.Game.trailerCap(t)}` : '')]);
     octx.font = '600 11px "JetBrains Mono", ui-monospace, monospace';
@@ -4001,7 +4021,7 @@
       if (W.tiles[idx] === HC.T.TALL) list.push([(tx - cx) * (tx - cx) + (ty - cz) * (ty - cz), tx, ty, idx]);
     }
     list.sort((a, b) => a[0] - b[0]); // nearest first, so the cap trims the far edge
-    let n = 0;
+    let n = 0; grassIdx = new Map();
     for (const [, tx, ty, idx] of list) {
       if (n >= GRASS_MAX) break;
       {
@@ -4012,7 +4032,7 @@
           grassP.set(fx, gh(fx * TS, fz * TS), fz);
           grassQ.setFromAxisAngle(grassUp, ((h >> 16) & 255) / 40);
           const sc = 0.8 + ((h >> 24) & 255) / 600; grassS.set(sc, sc * (0.85 + (h & 63) / 200), sc);
-          grassMesh.setMatrixAt(n++, grassMat4.compose(grassP, grassQ, grassS));
+          grassIdx.set(idx * 9 + s, n); grassMesh.setMatrixAt(n++, grassMat4.compose(grassP, grassQ, grassS));
         }
       }
     }
@@ -4020,6 +4040,13 @@
     grassMesh.instanceMatrix.needsUpdate = true;
   }
   const grassDirty = () => { grassVer++; };
+  // the deck just cut these blades: flatten them this frame instead of waiting for the next grass rebuild
+  let grassIdx = new Map(); const grassZero = new THREE.Matrix4().makeScale(0, 0, 0);
+  function grassCut(idx, mask) {
+    if (!grassMesh || !grassIdx.size) return; let hit = false;
+    for (let s = 0; s < 9; s++) if (mask & (1 << s)) { const i = grassIdx.get(idx * 9 + s); if (i !== undefined) { grassMesh.setMatrixAt(i, grassZero); grassIdx.delete(idx * 9 + s); hit = true; } }
+    if (hit) grassMesh.instanceMatrix.needsUpdate = true;
+  }
 
   // send only the changed rectangle of the ground picture to the GPU (the whole thing is ~100 MB on the big map)
   let patchCv = null;
@@ -4105,7 +4132,7 @@
 
   HC.Render = {
     thumb, setOutlines, yardChanged, setQuality, grassDirty, info: () => renderer.info.render, _dbg: { attach: (k) => model(attGeo(k)), unitObj: (k) => unitObjs[k], unit: (k) => makeUnitObj(k), trailer: (k) => makeTrailerObj(k), scene: () => scene, renderer: () => renderer },
-    init, prepare, setTile, restamp, frame, screenToWorld, fencesChanged: () => buildFences(), wiresChanged: () => buildWires(),
+    init, prepare, setTile, restamp, grassCut, frame, screenToWorld, fencesChanged: () => buildFences(), wiresChanged: () => buildWires(),
     cam, get groundCanvas() { return groundCanvas; },
   };
 })();

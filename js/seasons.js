@@ -44,6 +44,7 @@
     if (!fits(S.weather, sea)) { S.weather = roll(sea); C().weather = S.weather; }
     seasonPrices();
     if (sea !== lastSea) {
+      if (C() && C().board) { const before = C().board.length; C().board = C().board.filter((j) => !OFF[sea].includes(j.type)); if (C().board.length < before && HC.UI.refreshPhone) HC.UI.refreshPhone('jobs'); } // last season's calls are off the board
       if (lastSea && announce) HC.Game.toast(`${NAMES[sea]} is here. ${{ spring: 'Lawns are growing and folks want sod and planting.', summer: 'Storm season: expect trees down.', fall: 'Leaves are falling and everyone wants firewood (it pays more now).', winter: 'Snow season: get a plow on a truck or machine and a salt spreader. Salt is at the landscape supply.' }[sea]}`, 'call');
       lastSea = sea;
     }
@@ -70,7 +71,7 @@
     let t = type;
     const random = seasonPick || /\bcalls\b/.test(new Error().stack || ''); // only random customer calls follow the season; a job asked for by name stays that job
     if (random) for (const [bt, p] of BOOST[sea]) if (HC.JOBS[bt] && Math.random() < p) { t = bt; break; }
-    if (random && OFF[sea].includes(t)) { const ok = Object.keys(HC.JOBS).filter((q) => !OFF[sea].includes(q) && !HC.JOBS[q].tract); t = HC.pick(ok); }
+    if (OFF[sea].includes(t) && !HC.forceJob) { /* never a lawn or planting job in the snow, and no snow job in summer */ const ok = Object.keys(HC.JOBS).filter((q) => !OFF[sea].includes(q) && !HC.JOBS[q].tract); t = HC.pick(ok); }
     const j = baseMake.call(this, t, tier);
     if (t === 'firewood_delivery' && (sea === 'fall' || sea === 'winter')) j.pay = Math.round((j.pay * (sea === 'winter' ? 1.4 : 1.25)) / 10) * 10;
     return j;
@@ -220,7 +221,7 @@
   // the phone's Landscape supply page: fill a spreader truck that's parked at the supply
   HC.fillSalt = function () {
     const S = HC.session, u = Object.values(S.units).find((q) => HC.hasSpreader(q.kind) && inPickup(q));
-    if (!u) return `Park a truck with a salt spreader at ${HC.world.supply ? HC.world.supply.name : 'the landscape supply'} first (the salt shed is beside the pickup area).`;
+    if (!u) return `Park a truck with a salt spreader at ${HC.world.supply ? HC.world.supply.name : 'the landscape supply'} first (the salt shed is on the supply lot).`;
     const room = HC.SALT_CAP - Math.floor(u.salt || 0); if (room <= 0) return 'The spreader is already full.';
     const n = Math.min(room, Math.floor(C().money / HC.SALT_PRICE)); if (n <= 0) return 'Not enough money for salt.';
     C().money -= n * HC.SALT_PRICE; u.salt = (u.salt || 0) + n; S.time += 6; HC.Audio.cash(); HC.Save.save();

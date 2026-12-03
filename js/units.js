@@ -645,16 +645,17 @@
         tow(u, S);
         // a trailer that would run into a tree, house or the creek stops the rig
         for (const o of towed) {
-          // trees only catch the trailer body itself (narrow), and a light snag scrapes free if you keep pulling
+          // a house, boulder or the creek stops the rig; a tree only drags at the trailer and it scrapes past (no stop-start stutter)
           const tr = HC.TRAILERS[o.t.kind].r;
-          if (blockedAt(S, o.t.x, o.t.y, tr, 0.35) && !blockedAt(S, o.x, o.y, tr, 0.35)) {
-            u.snagT = (u.snagT || 0) + dt;
-            const hard = blockedAt(Object.assign({}, S, { lot: Object.assign({}, S.lot, { trees: [] }) }), o.t.x, o.t.y, tr);
-            if (!hard && u.snagT > 0.8) { u.v *= 0.6; if (Math.random() < dt * 3) HC.Game.dust(o.t.x, o.t.y, '#6a8a4a', 2, 40); HC.Game.hintOnce('The trailer scraped past the tree.'); continue; }
-            u.x = px; u.y = py; u.v = 0; // stop dead (no bounce: bouncing re-snags every frame)
+          if (blockedAt(S, o.t.x, o.t.y, tr, -99) && !blockedAt(S, o.x, o.y, tr, -99)) {
+            u.x = px; u.y = py; u.v = 0;
             Object.assign(o.t, { x: o.x, y: o.y, a: o.a });
-            HC.Game.hintOnce('The trailer is snagged. Keep pulling to scrape past a tree, or back up and take a wider line.');
-          } else u.snagT = 0;
+            HC.Game.hintOnce('The trailer is up against something solid. Back up and take a wider line.');
+          } else if (blockedAt(S, o.t.x, o.t.y, tr, 0.35)) {
+            if (Math.abs(u.v) > 14) u.v *= 1 - Math.min(0.5, dt * 3);
+            if (Math.random() < dt * 4) HC.Game.dust(o.t.x + HC.rand(-8, 8), o.t.y + HC.rand(-8, 8), '#6a8a4a', 2, 40);
+            HC.Game.hintOnce('The trailer is scraping a tree. Take a wider line.');
+          }
         }
       }
       if (u.carrying.length) {

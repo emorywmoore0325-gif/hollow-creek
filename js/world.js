@@ -596,7 +596,7 @@
     for (let y = 1; y < ph; y++) for (let x = 1; x < pw - 1; x++) world.set(gx + x, gy + y, T.GRAVEL);
     world.supply = { id: 'supply', name: 'Hollow Creek Landscape Supply', x: gx * TS, y: gy * TS, w: pw * TS, h: ph * TS,
       pad: { ...P(9, 9), w: 9 * TS, h: 5 * TS },
-      bins: [P(4, 3.2), P(9, 3.2), P(14, 3.2)], piles: [{ ...P(4, 4), c: '#2e2119' }, { ...P(9, 4), c: '#3d2a1c' }, { ...P(14, 4), c: '#1f1a17' }, { ...P(3.5, 10), c: '#3a2a1f' }],
+      bins: [P(4, 3.2), P(9, 3.2), P(14, 3.2)], piles: [{ ...P(4, 4), c: '#2e2119' }, { ...P(9, 4), c: '#3d2a1c' }, { ...P(14, 4), c: '#1f1a17' }, { ...P(6.8, 7.0), c: '#3a2a1f' }],
       loader: P(19, 10), dumpTruck: P(21.5, 5), pickup: { ...P(19.8, 11.6), w: 4.6 * TS, h: 3.2 * TS } };
     world.houses.push({ ...P(19.5, 2.5), w: 6 * TS, h: 4 * TS, wall: '#a8321f', roof: '#5a5f66', trim: '#f4f1e8', damaged: [], label: 'Landscape Supply', yard: true, facing: 1, parcel: 'supply' });
   }
