@@ -131,3 +131,26 @@
     fresh,
   };
 })();
+
+// ---------- moving saves between copies of the game (a new web address, another browser, the downloaded file) ----------
+(() => {
+  const KEYS = () => { const out = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^hollowCreek/.test(k)) out.push(k); } } catch (e) { /* storage blocked */ } return out; };
+  const enc = (s) => btoa(unescape(encodeURIComponent(s))), dec = (s) => decodeURIComponent(escape(atob(s)));
+  HC.Save.exportCode = function () { const data = {}; for (const k of KEYS()) data[k] = localStorage.getItem(k); return 'HCSAVE1:' + enc(JSON.stringify(data)); };
+  HC.Save.importCode = function (code) {
+    const c = String(code || '').trim().replace(/^#?import=/, '');
+    if (!c.startsWith('HCSAVE1:')) return 'That is not a Hollow Creek save code.';
+    let data; try { data = JSON.parse(dec(c.slice(8))); } catch (e) { return 'That save code is damaged. Copy it again.'; }
+    let n = 0; for (const k in data) if (/^hollowCreek/.test(k) && typeof data[k] === 'string') { try { localStorage.setItem(k, data[k]); n++; } catch (e) { return 'This browser would not store the save.'; } }
+    return n ? `Imported ${n} save entr${n === 1 ? 'y' : 'ies'}. Your companies are on the title screen.` : 'That save code was empty.';
+  };
+  // arriving from the old address with saves riding in the link: store them, then clean the link (only if this copy has no saves yet, so nothing is overwritten)
+  try {
+    const h = decodeURIComponent(location.hash || '');
+    if (h.startsWith('#import=')) {
+      const had = KEYS().some((k) => k !== 'hollowCreekSlot');
+      if (!had) HC.Save.importCode(h.slice(8));
+      history.replaceState(null, '', location.pathname + location.search);
+    }
+  } catch (e) { /* no storage or history */ }
+})();

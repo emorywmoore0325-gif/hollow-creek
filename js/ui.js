@@ -35,6 +35,7 @@
         <div class="btn-row">
           ${has ? `<button class="btn primary" id="b-continue">Continue ${esc((HC.Save.info(HC.Save.slot) || {}).label || 'slot ' + HC.Save.slot)}</button>` : ''}
           <button class="btn ${has ? '' : 'primary'}" id="b-new">Start a new company${has ? '' : ` in slot ${HC.Save.slot}`}</button>
+          <div class="btn-row" style="margin-top:6px"><button class="btn sm" id="b-export">Copy save code</button><button class="btn sm" id="b-import">Paste save code</button></div>
         </div>
         <div id="confirm-new" class="confirm" hidden>
           <p id="confirm-msg">Starting over erases your saved company.</p>
@@ -86,6 +87,8 @@
     const ask = (msg, yes, fn) => { pending = fn; $('confirm-msg').textContent = msg; $('b-new-yes').textContent = yes; $('confirm-new').hidden = false; $('confirm-new').scrollIntoView({ block: 'nearest' }); };
     const fresh = (n) => { HC.Save.setSlot(n); HC.Save.reset(); go(); };
     bind('#b-continue', () => { HC.Save.load(); go(); });
+    bind('#b-export', async () => { const code = HC.Save.exportCode(); try { await navigator.clipboard.writeText(code); alert('Save code copied. Open the game at its new address, press "Paste save code" and paste it.'); } catch (e) { prompt('Copy this save code:', code); } });
+    bind('#b-import', () => { const code = prompt('Paste your save code:'); if (!code) return; alert(HC.Save.importCode(code)); title(); });
     bind('#b-new', () => { if (has) return ask(`Starting over erases the company in slot ${HC.Save.slot}.`, 'Erase and start over', () => fresh(HC.Save.slot)); fresh(HC.Save.slot); });
     bind('#b-new-yes', () => { $('confirm-new').hidden = true; if (pending) pending(); });
     bind('#b-new-no', () => { $('confirm-new').hidden = true; pending = null; });
