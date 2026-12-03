@@ -46,6 +46,12 @@
     for (const s2 of [world.sawmill, world.dumpSite, world.supply, world.quarry, world.scrapyard]) if (s2) { const x = s2.x + s2.w / 2, z = s2.y + s2.h * 0.6, y = gh(x, z);
       fx.push(P('cyl', '#6b6f74', [U(x), y + 1.35, U(z)], [0.08, 2.7, 0.08]), P('box', '#3d4146', [U(x), y + 2.68, U(z)], [0.6, 0.18, 0.24])); }
     for (const h of world.houses) { const fz = h.y + h.h + 1, y = gh(h.x + h.w / 2, fz); fx.push(P('box', '#2d2f31', [U(h.x + h.w * 0.5), y + 0.64, U(fz) + 0.02], [0.1, 0.14, 0.06]), P('box', '#ffe9b0', [U(h.x + h.w * 0.5), y + 0.62, U(fz) + 0.05], [0.07, 0.09, 0.02])); }
+    // mailboxes out at the street, beside each driveway
+    for (const h of world.houses) {
+      if (h.yard || !h.style) continue; const pc = world.parcels.find((q) => q.id === h.parcel); if (!pc) continue;
+      const mx = h.x + h.w / 2 - TS * 1.7, mz = pc.flip ? pc.y + 4 : pc.y + pc.h - 4, y = gh(mx, mz), x = U(mx), z = U(mz), c = ['#2a2b2d', '#2f5a8a', '#8a2a2a', '#d8d4c8'][Math.abs(Math.floor(h.x + h.y)) % 4];
+      fx.push(P('box', '#6a4a30', [x, y + 0.18, z], [0.04, 0.37, 0.04]), P('box', c, [x, y + 0.4, z], [0.08, 0.09, 0.17]), P('cyl', c, [x, y + 0.445, z], [0.085, 0.17, 0.085], [Math.PI / 2, 0, 0]), P('box', '#d23a2a', [x + 0.05, y + 0.46, z], [0.01, 0.07, 0.02]));
+    }
     nightFix = model(build(fx), false, false); scene.add(nightFix);
     const n = lamps.length;
     nightStatic = glowPoints(n, 1.4);
@@ -594,8 +600,6 @@
     p.push(Pm('box', '#b9bcbf', [Wt / 2 + 0.55, 0.45, -D * 0.2], [0.8, 0.8, 0.8]), Pm('cyl', '#5a5d60', [Wt / 2 + 0.55, 0.87, -D * 0.2], [0.6, 0.04, 0.6])); // AC condenser
     p.push(Pm('box', '#2a2b2d', [cx + 0.95, 2.35, front + 0.08], [0.16, 0.26, 0.12]), Pm('box', '#ffe9b0', [cx + 0.95, 2.32, front + 0.15], [0.1, 0.14, 0.02])); // porch light
     p.push(Pm('box', '#2a2b2d', [cx - 0.95, 2.0, front + 0.06], [0.5, 0.18, 0.03]), Pm('box', '#d6b25a', [cx - 0.95, 2.0, front + 0.08], [0.4, 0.08, 0.01])); // house number plaque
-    const mx = Wt / 2 - 1.2, mz = front + 7.5; // mailbox out by the road
-    p.push(Pm('box', '#6a4a30', [mx, 0.55, mz], [0.12, 1.1, 0.12]), Pm('box', ['#2a2b2d', '#2f5a8a', '#8a2a2a', '#d8d4c8'][Math.floor(rr() * 4)], [mx, 1.15, mz], [0.5, 0.26, 0.24]), Pm('box', '#d23a2a', [mx + 0.22, 1.25, mz + 0.12], [0.03, 0.2, 0.05]));
     return build(p);
   }
   function houseGeo(h) {
@@ -2042,7 +2046,7 @@
     const hy = (m) => m / 3 / 0.62; // metres to the shed's (vertically squashed) tile units
     const slab = () => p.push(P('box', '#a9a59c', [0, 0.02, 0], [W + 0.3, 0.04, D + 0.3]), P('box', '#9a968c', [0, 0.021, D / 2 + 0.55], [W + 0.3, 0.04, 1.1]));
     if (sh.style === 'carport') { // steel carport: square posts with knee braces, eave beams, a ribbed metal roof pitched to the back, a concrete pad
-      slab(); const ph = hy(2.6), POST = '#e9e7e1', ROOF = '#7a2a22';
+      slab(); const ph = hy(3.3), POST = '#e9e7e1', ROOF = '#7a2a22'; // 3.3 m to the eaves: room for a lifted truck
       for (const x of [-W / 2 + 0.1, W / 2 - 0.1]) for (const z of [-D / 2 + 0.1, 0, D / 2 - 0.1]) {
         p.push(P('box', POST, [x, ph / 2, z], [0.12, ph, 0.12]), P('box', POST, [x, ph - hy(0.35), z + (z > 0 ? -0.22 : 0.22)], [0.05, hy(0.6), 0.05], [z > 0 ? 0.75 : -0.75, 0, 0]));
       }
@@ -2054,12 +2058,12 @@
       return build(p);
     }
     if (sh.style === 'barn') { // red carriage barn: board-and-batten walls, a gambrel roof, sliding doors on a track, a hayloft door, trimmed windows, a cupola with a weathervane
-      slab(); const red = '#9a2e22', redD = HC.shade(red, -0.14), WH = '#f4f1e8', RF = '#3f444b', wh = hy(3.0);
+      slab(); const red = '#9a2e22', redD = HC.shade(red, -0.14), WH = '#f4f1e8', RF = '#3f444b', wh = hy(4.0); // 4 m walls, 3.2 m door openings
       p.push(P('box', red, [0, wh / 2, -D / 2], [W, wh, 0.12]), P('box', red, [-W / 2, wh / 2, 0], [0.12, wh, D]), P('box', red, [W / 2, wh / 2, 0], [0.12, wh, D]));
       for (let x = -W / 2 + 0.15; x < W / 2; x += 0.3) p.push(P('box', redD, [x, wh / 2, -D / 2 - 0.07], [0.04, wh, 0.02]));
       for (let z = -D / 2 + 0.15; z < D / 2; z += 0.3) for (const sx of [-1, 1]) p.push(P('box', redD, [sx * (W / 2 + 0.07), wh / 2, z], [0.02, wh, 0.04]));
       for (const sx of [-1, 1]) for (const z of [-D / 4, D / 4]) p.push(P('box', '#bfe0f0', [sx * (W / 2 + 0.07), hy(1.7), z], [0.02, hy(0.8), 0.55]), P('box', WH, [sx * (W / 2 + 0.08), hy(1.7), z], [0.03, hy(0.95), 0.05]), P('box', WH, [sx * (W / 2 + 0.08), hy(1.7), z], [0.03, 0.05, 0.62])); // side windows
-      const nb = Math.max(1, Math.round(W / 1.6)), opW = W / nb - 0.25;
+      const nb = Math.max(1, Math.round(W / 1.7)), opW = W / nb - 0.25;
       p.push(P('box', red, [0, wh - hy(0.35), D / 2], [W, hy(0.7), 0.12]), P('box', WH, [0, wh - hy(0.7), D / 2 + 0.07], [W, 0.06, 0.04]), P('box', '#2a2b2d', [0, wh - hy(0.62), D / 2 + 0.1], [W + 2 * opW, 0.05, 0.04])); // header, trim, door track
       for (let i = 0; i <= nb; i++) p.push(P('box', WH, [-W / 2 + (W / nb) * i, (wh - hy(0.7)) / 2, D / 2 + 0.06], [0.14, wh - hy(0.7), 0.08]));
       for (const sx of [-1, 1]) { const dx = sx * (W / 2 + opW * 0.15), dh = wh - hy(0.75); p.push(P('box', red, [dx, dh / 2, D / 2 + 0.14], [opW, dh, 0.07])); for (const d of [-1, 1]) p.push(P('box', WH, [dx, dh / 2, D / 2 + 0.18], [Math.hypot(opW, dh) * 0.95, 0.07, 0.02], [0, 0, d * Math.atan2(dh, opW)])); p.push(P('box', WH, [dx, dh / 2, D / 2 + 0.18], [opW, 0.07, 0.02]), P('box', WH, [dx, 0.04, D / 2 + 0.18], [opW, 0.07, 0.02]), P('box', WH, [dx, dh - 0.04, D / 2 + 0.18], [opW, 0.07, 0.02])); } // sliding doors, rolled open, white X braces
@@ -2076,13 +2080,13 @@
       return build(p);
     }
     if (sh.style === 'shop') { // steel equipment shop: ribbed tan walls over a dark wainscot, overhead doors (one down, the rest up), a man door with a light, a ridge-capped roof, a workbench and tool chest inside
-      slab(); const tan = '#cdbf9e', tanD = HC.shade(tan, -0.1), wain = '#3f444b', RF = '#7a3a2a', wh = hy(4.3);
+      slab(); const tan = '#cdbf9e', tanD = HC.shade(tan, -0.1), wain = '#3f444b', RF = '#7a3a2a', wh = hy(5.0); // 5 m eaves, 4.2 m overhead doors
       p.push(P('box', '#5a5d60', [0, 0.03, 0], [W - 0.2, 0.03, D - 0.2])); // shop floor
       p.push(P('box', tan, [0, wh / 2, -D / 2], [W, wh, 0.12]), P('box', tan, [-W / 2, wh / 2, 0], [0.12, wh, D]), P('box', tan, [W / 2, wh / 2, 0], [0.12, wh, D]));
       for (const [x, z, w2, d2] of [[0, -D / 2 - 0.02, W + 0.02, 0.13], [-W / 2 - 0.02, 0, 0.13, D], [W / 2 + 0.02, 0, 0.13, D]]) p.push(P('box', wain, [x, hy(0.5), z], [w2, hy(1.0), d2]));
       for (let x = -W / 2 + 0.12; x < W / 2; x += 0.24) p.push(P('box', tanD, [x, wh / 2 + hy(0.5), -D / 2 - 0.07], [0.035, wh - hy(1.0), 0.02]));
       for (let z = -D / 2 + 0.12; z < D / 2; z += 0.24) for (const sx of [-1, 1]) p.push(P('box', tanD, [sx * (W / 2 + 0.07), wh / 2 + hy(0.5), z], [0.02, wh - hy(1.0), 0.035]));
-      const nb = Math.max(2, Math.round(W / 1.6)), bw = W / nb, dh = hy(3.6);
+      const nb = Math.max(2, Math.round(W / 1.7)), bw = W / nb, dh = hy(4.2);
       p.push(P('box', tan, [0, (wh + dh) / 2, D / 2], [W, wh - dh, 0.12]));
       for (let i = 0; i <= nb; i++) p.push(P('box', tan, [-W / 2 + bw * i, dh / 2, D / 2], [0.22, dh, 0.14]), P('box', wain, [-W / 2 + bw * i, hy(0.5), D / 2 + 0.01], [0.24, hy(1.0), 0.15]));
       for (let i = 0; i < nb; i++) {

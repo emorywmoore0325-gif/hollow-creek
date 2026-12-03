@@ -52,6 +52,7 @@
     runWork(u, dt);
     U.burn(u, 0.3 * dt);
     const p = U.frontPt(u, 30), R = 15, rate = U.condFactor(u.kind) * dt * 1.3 * (HC.EQUIP[u.kind].power || 1);
+    const bog = S.lot.bushes.some((b) => b.r > 13 && near(b, p, R + b.r)) || S.lot.trees.some((t) => t.type === 'sapling' && t.state !== 'gone' && (t.s || 1) > 1.0 && near(t, p, R + 6)); // heavy brush bogs the cutter down
     for (const b of S.lot.bushes.slice()) if (near(b, p, R + b.r)) { b.hp += rate / 1.6; if (b.hp >= 1) { S.lot.bushes.splice(S.lot.bushes.indexOf(b), 1); HC.Audio.chip(); } }
     for (const it of S.lot.items.slice()) if (it.kind === 'brush' && near(it, p, R + 6)) { it.hp = (it.hp || 0) + rate / 1.2; if (it.hp >= 1) { S.lot.items.splice(S.lot.items.indexOf(it), 1); HC.Audio.chip(); } }
     for (const t of S.lot.trees) {
@@ -59,7 +60,7 @@
       if (t.type === 'sapling') { t.cut += rate / 0.8; if (t.cut >= 1) { t.state = 'gone'; HC.Audio.chip(); if (!t.marked) HC.Game.penalty('wrong', t.x, t.y); } }
       else if (t.state === 'standing' && near(t, p, t.trunkR + 10) && !t.damaged) { t.damaged = true; if (!t.marked) HC.Game.penalty('tree', t.x, t.y); }
     }
-    if (bog) { u.v *= 0.5; U.wear(u, 0.6 * dt); HC.Game.hintOnce('That brush is too heavy for a bush hog: it bogs down and wears the cutter. Thick brush and bigger saplings need a forestry mulcher.'); }
+    if (bog) { if (Math.abs(u.v) > 14) u.v *= 0.85; U.wear(u, 0.6 * dt); HC.Game.hintOnce('That brush is too heavy for a bush hog: it bogs down and wears the cutter. Thick brush and bigger saplings need a forestry mulcher.'); }
     setGround(S, p.x, p.y, R, [T.TALL], T.MOWED);
     if (Math.random() < dt * 8) HC.Game.dust(p.x + HC.rand(-R, R), p.y + HC.rand(-R, R), HC.pick(['#7fa443', '#93b552', '#6a8f36']), 2, 50);
   }

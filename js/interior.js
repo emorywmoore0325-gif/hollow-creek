@@ -4,7 +4,7 @@
 'use strict';
 (() => {
   const M = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.85, metalness: 0 }, o));
-  let scene = null, cam = null, me = null, active = null, solids = [], spots = [], fadeWalls = [], keys = new Set(), last = 0, hud = null, tvLight = null, tvOn = false, lamp = null;
+  let FANS = [], scene = null, cam = null, me = null, active = null, solids = [], spots = [], fadeWalls = [], keys = new Set(), last = 0, hud = null, tvLight = null, tvOn = false, lamp = null;
   const H = 2.6; // ceiling height, metres
   let CURT = '#c9b89a', DAYLIGHT = 0.18;
   const HIDE = ['h-hint', 'h-bottom', 'h-map', 'h-obj', 'overlay']; // the town's HUD and labels step aside while you're indoors
@@ -37,6 +37,14 @@
 
   // furniture
   const FURN = {
+    fan(g, x, z) { cyl(g, 0.02, 0.35, x, H - 0.35, z, M('#3a3b3d'), false); cyl(g, 0.14, 0.12, x, H - 0.47, z, M('#c9b896'), false); const blades = new THREE.Group(); for (let i = 0; i < 5; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.015, 0.13), M('#6a4a30')); b.position.set(Math.cos(i * 1.257) * 0.38, 0, Math.sin(i * 1.257) * 0.38); b.rotation.y = -i * 1.257; blades.add(b); } blades.position.set(x, H - 0.42, z); g.add(blades); FANS.push(blades); },
+    dresser(g, x, z, ry, c = '#6a4a30') { box(g, 1.2, 0.85, 0.5, x, 0, z, M(c), true, ry); for (let i = 0; i < 3; i++) for (const o of [-0.29, 0.29]) { const off = ry ? [0.26, o] : [o, 0.26]; box(g, ry ? 0.01 : 0.55, 0.24, ry ? 0.55 : 0.01, x + (ry ? 0.26 : o), 0.08 + i * 0.26, z + (ry ? o : 0.26), M(HC.shade(c, -0.08)), false); box(g, 0.08, 0.025, 0.025, x + (ry ? 0.27 : o), 0.2 + i * 0.26, z + (ry ? o : 0.27), M('#c9b896'), false); } box(g, 0.5, 0.6, 0.03, x, 1.1, z - (ry ? 0 : 0.2), M('#a8c0d0', { roughness: 0.1, metalness: 0.5 }), false); },
+    closet(g, x, z, w = 1.6) { box(g, w, 2.1, 0.62, x, 0, z, M('#f2f0ea')); box(g, 0.01, 2.0, 0.01, x, 0.05, z + 0.315, M('#c9c2b0'), false); for (const s2 of [-0.06, 0.06]) box(g, 0.02, 0.3, 0.02, x + s2, 1.0, z + 0.33, M('#b8bcc0'), false); },
+    rugRound(g, x, z, r, c) { const m = new THREE.Mesh(new THREE.CircleGeometry(r, 24), M(c)); m.rotation.x = -Math.PI / 2; m.position.set(x, 0.013, z); m.receiveShadow = true; g.add(m); const m2 = new THREE.Mesh(new THREE.RingGeometry(r * 0.75, r * 0.82, 24), M(HC.shade(c, 0.2))); m2.rotation.x = -Math.PI / 2; m2.position.set(x, 0.014, z); g.add(m2); },
+    dishes(g, x, z) { for (let i = 0; i < 3; i++) cyl(g, 0.11, 0.015, x + i * 0.3 - 0.3, 0.775, z, M('#f4f4f2'), false); cyl(g, 0.06, 0.18, x + 0.5, 0.78, z + 0.15, M('#c9d8e8', { roughness: 0.1 }), false); },
+    coatHooks(g, x, z, ry) { box(g, ry ? 0.04 : 1.0, 0.12, ry ? 1.0 : 0.04, x, 1.6, z, M('#6a4a30'), false); for (let i = 0; i < 3; i++) box(g, 0.28, 0.6, 0.12, x + (ry ? 0.08 : -0.3 + i * 0.3), 1.0, z + (ry ? -0.3 + i * 0.3 : 0.08), M(['#2f4a6a', '#8a3a2a', '#c49a3a'][i]), false); },
+    vase(g, x, y, z) { cyl(g, 0.07, 0.25, x, y, z, M('#2f5a8a', { roughness: 0.3 }), false); const f = new THREE.Mesh(new THREE.IcosahedronGeometry(0.12, 0), M('#e86a8a')); f.position.set(x, y + 0.32, z); g.add(f); },
+    tvStand(g, x, z) { box(g, 0.3, 0.12, 0.2, x - 0.45, 0.5, z, M('#2a2b2d'), false); box(g, 0.15, 0.2, 0.15, x + 0.5, 0.5, z, M('#2a2b2d'), false); },
     kitchen(g, x0, z, len, cab, top) {
       box(g, len, 0.86, 0.62, x0 + len / 2, 0.04, z, M(cab)); box(g, len + 0.04, 0.05, 0.66, x0 + len / 2, 0.9, z, M(top, { roughness: 0.35 }), false); box(g, len, 0.06, 0.58, x0 + len / 2, 0, z, M('#1c1d1f'), false); // base cabinets, counter, toe kick
       for (let x = x0 + 0.3; x < x0 + len - 0.1; x += 0.6) { box(g, 0.56, 0.7, 0.01, x, 0.12, z + 0.315, M(HC.shade(cab, -0.06)), false); box(g, 0.02, 0.12, 0.02, x + 0.2, 0.62, z + 0.325, M('#b8bcc0', { metalness: 0.6 }), false); }
@@ -85,6 +93,7 @@
       FURN.cot(g, -2.2, -1.2); spot(-2.2, -0.6, 1.0, 'Cot: sleep until morning', 'sleep');
       FURN.cabinet(g, 0.2, -2.1); FURN.cabinet(g, 0.8, -2.1); box(g, 0.9, 0.9, 0.5, -2.4, 0, 1.8, M('#6a4a30')); box(g, 0.2, 0.3, 0.2, -2.4, 0.9, 1.8, M('#1c1d1f'), false); spot(-2.4, 1.3, 0.8, 'Coffee: a fresh cup', 'coffee');
       box(g, 1.6, 1.0, 0.02, -0.5, 1.2, -D / 2 + 0.09, M('#d8cfa8'), false); // a map of the county on the wall
+      FURN.fan(g, 0.5, 0); FURN.coatHooks(g, 2.6, D / 2 - 0.1, 0); FURN.plant(g, 2.6, -2.0); box(g, 0.5, 0.9, 0.5, -0.2, 0, 1.9, M('#c9d8e8')); cyl(g, 0.16, 0.4, -0.2, 0.9, 1.9, M('#9ac8e8', { roughness: 0.1 }), false); // water cooler
       return { start: [1.2, 1.7], door: [1.2, D / 2 - 0.3], name: 'Yard office' };
     }
     if (id === 'small') { // starter ranch: living room and kitchenette, a bedroom through a doorway, a little bathroom
@@ -96,6 +105,7 @@
       FURN.table(g, -3.6, 2.4, 1.1, 0.8, '#9a7048', 2);
       FURN.bed(g, 3.2, -1.9, 0, '#7a3a4a', 1.5); spot(3.2, -0.6, 1.1, 'Bed: sleep until morning', 'sleep'); box(g, 0.9, 0.8, 0.45, 4.4, 0, -3.0, M('#7a5a3a'));
       FURN.tub(g, 4.4, 1.9); FURN.toilet(g, 2.0, 3.1); spot(3.0, 2.0, 1.0, 'Bathroom: a hot shower (feel fresh)', 'shower');
+      FURN.fan(g, -2.6, 0.6); FURN.fan(g, 3.2, -1.6); FURN.dresser(g, 2.0, -3.1, 0); FURN.closet(g, 4.4, -0.1, 1.0); FURN.dishes(g, -3.6, 2.4); FURN.coatHooks(g, -3.4, D / 2 - 0.1, 0); FURN.tvStand(g, -2.6, -0.9); FURN.vase(g, -2.0, 0.92, -D / 2 + 0.25);
       FURN.plant(g, 0.5, 3.0); FURN.lamp(g, -4.4, 1.6); FURN.art(g, -2.6, -D / 2 + 0.09, true, 1.0, '#5a8a6a'); FURN.art(g, 3.2, -D / 2 + 0.09, true, 0.7, '#9a6a4a'); FURN.art(g, -W / 2 + 0.09, 0.4, false, 0.7, '#4a6a9a');
       return { start: [-1.5, 2.8], door: [-1.5, D / 2 - 0.3], name: 'Starter house', tv };
     }
@@ -112,6 +122,7 @@
       FURN.shelf(g, 2.1, 4.2, 0, 1.4);
       FURN.bed(g, 5.2, -2.6, 0, '#4a6a8a', 1.6); spot(5.2, -1.3, 1.1, 'Bed: the old quilt. Sleep until morning', 'sleep'); box(g, 1.0, 1.0, 0.5, 6.0, 0, 0.3, M('#6a4a30')); FURN.plant(g, 3.6, 3.8);
       FURN.tub(g, 5.6, 3.3); spot(5.0, 3.2, 1.0, 'Clawfoot tub: soak (feel fresh)', 'shower');
+      FURN.fan(g, 0.5, -0.6); FURN.fan(g, 5.2, -1.5); FURN.dresser(g, 4.0, 0.0, 0, '#7a5a3a'); FURN.closet(g, 6.0, -0.1, 0.9); FURN.dishes(g, -4.2, 1.6); FURN.rugRound(g, -4.2, 1.6, 1.5, '#8a4a3a'); FURN.coatHooks(g, -6.4, 2.6, Math.PI / 2); FURN.vase(g, -4.2, 0.95, -1.4); FURN.plant(g, -2.5, 3.9);
       FURN.lamp(g, -1.4, 2.2); FURN.art(g, 0.5, -D / 2 + 0.09, true, 1.2, '#7a6a3a'); FURN.art(g, -4.2, D / 2 - 0.09, true, 0.9, '#3a5a7a'); FURN.art(g, 5.2, -D / 2 + 0.09, true, 0.8, '#6a4a6a'); FURN.art(g, 2.92, 2.6, false, 0.6, '#8a5a3a');
       return { start: [0, 3.6], door: [0, D / 2 - 0.3], name: 'Farmhouse', tv, glow };
     }
@@ -128,6 +139,7 @@
     FURN.desk(g, 1.5, 3.8, 0); spot(1.5, 3.0, 0.9, 'Office desk: save the game', 'save'); FURN.shelf(g, 0.0, 4.9, 0, 1.2); FURN.plant(g, 3.0, 4.8);
     FURN.bed(g, 6.0, -3.4, 0, '#2a3a4a', 1.9); spot(6.0, -2.0, 1.2, 'King bed: sleep until morning', 'sleep'); for (const x of [4.6, 7.4]) box(g, 0.5, 0.55, 0.45, x, 0, -4.3, M('#5a3e28'));
     FURN.tub(g, 7.2, 2.6); FURN.toilet(g, 5.0, 4.9); spot(6.4, 2.6, 1.1, 'Walk-in shower (feel fresh)', 'shower');
+    FURN.fan(g, -2.4, -2.4); FURN.fan(g, 6.0, -2.6); FURN.fan(g, -5.0, 3.4); FURN.dresser(g, 4.5, -0.1, 0, '#3a2a20'); FURN.dresser(g, 7.3, -0.1, 0, '#3a2a20'); FURN.closet(g, 7.6, -4.9, 0.8); FURN.rugRound(g, 1.5, 3.8, 1.1, '#3a4a5a'); FURN.coatHooks(g, -2.6, D / 2 - 0.1, 0); FURN.vase(g, -6.2, 0.95, -1.8); FURN.vase(g, -1.0, 1.85, D / 2 - 0.35); FURN.plant(g, -7.4, -4.6); FURN.plant(g, 2.9, -4.6); FURN.tvStand(g, 0.8, -2.6);
     FURN.lamp(g, -5.0, -0.6); FURN.lamp(g, 0.2, -4.6); FURN.art(g, 6.0, -D / 2 + 0.09, true, 1.4, '#3a4a5a'); FURN.art(g, -5.0, D / 2 - 0.09, true, 1.2, '#7a5a3a'); FURN.art(g, 3.42, -3.0, false, 0.9, '#5a7a6a'); FURN.art(g, -W / 2 + 0.09, -3.0, false, 1.0, '#8a6a4a');
     return { start: [-1.0, 4.6], door: [-1.0, D / 2 - 0.3], name: 'Country home', tv };
   }
@@ -153,7 +165,7 @@
   // ---------- enter, walk, use, leave ----------
   function enter(where, cb) {
     const R = HC.Render._dbg.renderer(); if (!R) return false;
-    solids = []; spots = []; fadeWalls = []; keys.clear(); tvOn = false;
+    solids = []; spots = []; fadeWalls = []; FANS = []; keys.clear(); tvOn = false;
     scene = new THREE.Scene();
     const t = HC.session.time, night = t >= 19.2 * 60, eve = t >= 16.5 * 60;
     const sky = night ? '#18233e' : eve ? '#f2b27a' : '#9fd0f0';
@@ -214,6 +226,7 @@
     cam.position.lerp(new THREE.Vector3(p.x, 7.4, p.z + 4.4), 0.12); cam.lookAt(p.x, 0.6, p.z - 0.4);
     for (const w of fadeWalls) { const tgt = w.userData.wz > p.z + 0.15 ? 0.14 : 1; w.material.opacity += (tgt - w.material.opacity) * 0.2; w.material.depthWrite = w.material.opacity > 0.9; }
     if (tvOn && tvLight) tvLight.intensity = 0.9 + Math.sin(now / 90) * 0.3;
+    for (const f of FANS) f.rotation.y += dt * 4; // ceiling fans turning
     // what's in reach
     const s = spots.filter((q) => Math.hypot(q.x - p.x, q.z - p.z) < q.r).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0];
     if (sayT > 0) { sayT -= dt; hud.textContent = sayMsg; } else hud.innerHTML = s ? `<b style="display:inline-block;background:#f1e6cc;color:#2a2619;border-radius:4px;padding:0 6px;margin-right:6px">E</b>${s.label}` : `${active.L.name} · ${HC.clock(HC.session.time)}`;

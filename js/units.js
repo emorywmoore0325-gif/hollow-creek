@@ -332,6 +332,15 @@
     }
   }
   function shedPosts(sh) {
+    if (!sh.posts && sh.style) { // home garages: solid back and side walls, and open bays between the door posts (nothing in the middle of a bay)
+      sh.posts = [];
+      const front = sh.flip ? sh.y : sh.y + sh.h, back = sh.flip ? sh.y + sh.h : sh.y;
+      if (sh.style === 'carport') { for (const x of [sh.x + 4, sh.x + sh.w - 4]) for (const y of [sh.y + 4, sh.y + sh.h / 2, sh.y + sh.h - 4]) sh.posts.push({ x, y }); return sh.posts; }
+      for (let x = sh.x; x <= sh.x + sh.w + 0.1; x += 10) sh.posts.push({ x, y: back });
+      for (let y = sh.y; y <= sh.y + sh.h + 0.1; y += 10) { sh.posts.push({ x: sh.x, y }); sh.posts.push({ x: sh.x + sh.w, y }); }
+      const nb = Math.max(1, Math.round(sh.w / (1.7 * 32))); for (let i = 0; i <= nb; i++) sh.posts.push({ x: sh.x + (sh.w / nb) * i, y: front });
+      return sh.posts;
+    }
     if (!sh.posts) {
       sh.posts = [];
       for (let x = sh.x; x <= sh.x + sh.w + 1; x += sh.w / 4) { sh.posts.push({ x, y: sh.y }); sh.posts.push({ x, y: sh.y + sh.h }); }
