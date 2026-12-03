@@ -2,7 +2,8 @@
 'use strict';
 (() => {
   const TS = HC.TILE, T = HC.T;
-  const W = 380, H = 275, PH = 16; // world tiles; customer lot depth (tiles, excluding road frontage)
+  const W = 470, H = 340, PH = 16; // world tiles; customer lot depth (tiles, excluding road frontage)
+  const W0 = 380, H0 = 275; // the original town: its roads only take lots inside it, so every saved lot keeps its number
   const LISTS = ['trees', 'items', 'stumps', 'bushes', 'houses', 'fences', 'poles', 'wires', 'plants'];
   const WATER_Y = -0.22;
 
@@ -21,6 +22,13 @@
     { name: 'Pine Knob Rd', pts: [[259, 126], [290, 121], [322, 131], [345, 124]], poles: false, lots: false, tracts: true },
     { name: 'Cedar Bluff Rd', pts: [[272, 180], [298, 194], [325, 187], [351, 193]], poles: false, lots: false, tracts: true },
     { name: 'Hemlock Hollow Rd', pts: [[25, 248], [70, 240], [118, 251], [168, 241], [218, 252], [271, 236], [310, 245], [349, 238]], poles: false, lots: false, tracts: true },
+    // the new country east and south of town: the main roads run on, a lake, farm country and more woods
+    { name: 'East Hollow Rd', pts: [[383, 78], [400, 84], [418, 79], [436, 86], [455, 81], [473, 84]], poles: true, lots: true, fresh: true },
+    { name: 'Fox Run', pts: [[383, 37], [402, 31], [424, 36], [448, 30], [473, 33]], poles: true, lots: true, fresh: true },
+    { name: 'Lakeview Dr', pts: [[418, 79], [414, 104], [422, 130], [416, 156], [424, 182], [418, 210], [426, 236], [420, 262], [428, 290], [424, 318], [430, 343]], poles: true, lots: true, fresh: true },
+    { name: 'Timber Ridge Rd', pts: [[352, 278], [348, 298], [356, 320], [351, 343]], poles: false, lots: false, fresh: true },
+    { name: 'Meadow Brook Rd', pts: [[-3, 300], [40, 294], [85, 304], [130, 296], [175, 306], [222, 297], [270, 305], [310, 296], [351, 303], [390, 296], [424, 300]], poles: true, lots: true, fresh: true },
+    { name: 'Spruce Hollow Rd', pts: [[424, 182], [445, 176], [473, 183]], poles: false, lots: false, tracts: true, fresh: true },
   ];
   // gravel logging and quarry roads (no paint, slower)
   const DIRT_ROADS = [
@@ -30,8 +38,9 @@
     [[352, 98], [368, 92], [376, 80]], [[218, 252], [222, 266], [236, 270]],
   ];
   const CREEK = [[160, -3], [152, 16], [168, 38], [155, 60], [138, 74], [130, 94], [146, 113], [133, 132], [143, 150], [137, 172], [148, 196], [140, 218], [150, 245], [142, 278]];
-  const PONDS = [{ x: 58, y: 42, rx: 7, ry: 4.5 }, { x: 200, y: 118, rx: 9, ry: 5.5 }, { x: 236, y: 205, rx: 8, ry: 4.5 }, { x: 318, y: 100, rx: 8, ry: 5 }, { x: 95, y: 262, rx: 7, ry: 4 }];
-  const POND = PONDS[0];
+  const CREEK2 = [[142, 278], [136, 296], [148, 318], [141, 343]]; // the creek runs on south through the new farm country
+  const PONDS = [{ x: 445, y: 128, rx: 13, ry: 8 }, { x: 395, y: 320, rx: 9, ry: 5.5 }, { x: 58, y: 42, rx: 7, ry: 4.5 }, { x: 200, y: 118, rx: 9, ry: 5.5 }, { x: 236, y: 205, rx: 8, ry: 4.5 }, { x: 318, y: 100, rx: 8, ry: 5 }, { x: 95, y: 262, rx: 7, ry: 4 }];
+  const POND = PONDS.find((p) => p.x === 58); // the pond by the home yard
   const pondD = (x, y) => Math.min(...PONDS.map((p) => Math.hypot((x - p.x) / p.rx, (y - p.y) / p.ry)));
   const QUARRY = { gx: 188, gy: 3, pw: 38, ph: 24 };
 
@@ -126,7 +135,9 @@
       return n ? s / n : null;
     };
     const fits = (gx, gy, w, h) => {
-      if (gx < 2 || gy < 2 || gx + w > W - 2 || gy + h > H - 2) return false;
+      const MW = road.fresh ? W : W0, MH = road.fresh ? H : H0; // the old town's roads stay inside the old map (stable lot numbers)
+      if (gx < 2 || gy < 2 || gx + w > MW - 2 || gy + h > MH - 2) return false;
+      if (road.fresh && gx + w <= W0 + 2 && gy + h <= H0 + 2 && road.name !== 'Meadow Brook Rd') return false;
       for (const r of taken) if (gx < r.gx + r.pw + 2 && gx + w + 2 > r.gx && gy < r.gy + r.ph + 2 && gy + h + 2 > r.gy) return false;
       for (let y = gy - 1; y <= gy + h; y++) for (let x = gx - 1; x <= gx + w; x++) {
         const t = world.tile(x, y);
@@ -151,7 +162,7 @@
     const out = [];
     for (const side of [-1, 1]) {
       let x = 3 + HC.randi(0, 5);
-      while (x < W - widths[0] - 1) {
+      while (x < (road.fresh ? W : W0) - widths[0] - 1) { // the old town's roads walk only the old map (so the same random draws give the same lots)
         const w = HC.randi(widths[0], widths[1]), r = lot(x, w, side);
         if (r) { out.push(r); taken.push(r); x += w + HC.randi(3, 8); } else x += 2;
       }
@@ -298,7 +309,7 @@
         }
       });
       const rd = distField([].concat(...roadSamples), 9);
-      const creekS = spline(CREEK);
+      const creekS = spline(CREEK).concat(spline(CREEK2));
       const cd = distField(creekS, 6);
       for (let i = 0; i < W * H; i++) {
         const x = i % W, y = Math.floor(i / W);

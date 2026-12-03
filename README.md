@@ -81,6 +81,9 @@ mower one. Thick grass slows the mower; clippings blow out the side chute.
 ## Seasons, night and the long haul
 
 - **Seasons**: seven days each. Spring brings mowing and sod and planting, summer brings storms, fall brings leaf cleanup and firewood demand (firewood pays 35-50% more in fall and winter), and winter brings snow.
+- **Bigger map**: the country now runs on east and south of town: East Hollow Rd, Lakeview Dr past a lake, Meadow Brook Rd through farm country, more woodland tracts, and the creek running on south.
+- **Parking lots**: winter brings parking lot plowing for churches, schools, stores and apartments: big blacktop lots with painted stalls, a lot more snow and a lot more pay.
+- **Back-dragging**: with a V-plow down, back up and the blade drags the snow away from a garage door or the end of a drive; stop or lift the plow (T) to leave the pile.
 - **Snow plowing**: fit a truck V-plow (pickups, dump trucks, service truck; never the semis) or a snow pusher (skid steers, tractor, loaders), plus a tailgate salt spreader. Plowed snow piles up beside your pass or in front of the pusher, so push the piles to the edges. Buy rock salt at the landscape supply pickup area (park there and press E).
 - **Night**: streetlights, yard floods, porch and window lights come on at dusk. Press **L** to switch a vehicle's lights on or off.
 - **Wear**: every engine has an hour meter. Past its working life a machine fails for good. Then overhaul it, have a rollback haul it home, or scrap it at Hollow Creek Salvage.

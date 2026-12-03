@@ -13,7 +13,7 @@ HC.TREES = {
 };
 
 // Game version: co-op players must match (bump whenever the game changes)
-HC.VERSION = '2026.12.03-2';
+HC.VERSION = '2026.12.03-3';
 HC.MAP_VER = 4; // bump whenever the world layout changes (saves then park everything back at the yard)
 
 // Equipment. key = number key. fuel in units, use per second.
@@ -728,7 +728,7 @@ HC.BLURB.tractor = 'Road-speed tractor: tows a trailer, runs the bush hog, loade
 HC.BLURB.servicetruck = 'Field service truck: repairs, oil and grease on site, winches machines out of the mud, tows bumper-pull trailers.';
 
 // ---------- seasons: snow on a lot to plow, salted pavement, fallen leaves to clean up ----------
-HC.T.SNOW = 15; HC.T.SALT = 16; HC.T.LEAVES = 17; HC.T.ASPHALT = 18; // a paved driveway
+HC.T.SNOW = 15; HC.T.SALT = 16; HC.T.LEAVES = 17; HC.T.ASPHALT = 18; HC.T.LOTLINE = 19; // a paved driveway; a parking lot tile with a painted stall line
 // firewood balance: a log split into ~3 units still beats the sawmill (~$65 a log), but by less, and fall/winter demand (seasons.js) pushes it up 35-50%
 HC.FIREWOOD_SUPPLY = 40; HC.FIREWOOD_STAND = [62, 86];
 

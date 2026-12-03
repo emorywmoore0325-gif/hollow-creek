@@ -60,8 +60,8 @@
   };
 
   // ---------- the season decides what people call about ----------
-  const OFF = { spring: ['snow_plowing', 'leaf_cleanup'], summer: ['snow_plowing', 'leaf_cleanup'], fall: ['snow_plowing', 'sod_planting'], winter: ['lawn_mowing', 'sod_planting', 'leaf_cleanup', 'bush_hog', 'mulch_delivery', 'hardscape', 'fence_line'] };
-  const BOOST = { spring: [['lawn_mowing', 0.2], ['sod_planting', 0.15]], summer: [['storm_cleanup', 0.12], ['lawn_mowing', 0.12]], fall: [['leaf_cleanup', 0.25], ['firewood_delivery', 0.15]], winter: [['snow_plowing', 0.5], ['firewood_delivery', 0.15]] };
+  const OFF = { spring: ['snow_plowing', 'snow_lot', 'leaf_cleanup'], summer: ['snow_plowing', 'snow_lot', 'leaf_cleanup'], fall: ['snow_plowing', 'snow_lot', 'sod_planting'], winter: ['lawn_mowing', 'sod_planting', 'leaf_cleanup', 'bush_hog', 'mulch_delivery', 'hardscape', 'fence_line'] };
+  const BOOST = { spring: [['lawn_mowing', 0.2], ['sod_planting', 0.15]], summer: [['storm_cleanup', 0.12], ['lawn_mowing', 0.12]], fall: [['leaf_cleanup', 0.25], ['firewood_delivery', 0.15]], winter: [['snow_plowing', 0.42], ['snow_lot', 0.3], ['firewood_delivery', 0.12]] };
   let seasonPick = false;
   const baseBoard = G.makeBoard;
   G.makeBoard = function () { seasonPick = true; try { return baseBoard.apply(this, arguments); } finally { seasonPick = false; } };
@@ -165,6 +165,20 @@
     return n;
   }
   // snow piles: plowed snow doesn't vanish, it ends up in windrows and heaps that grow as you push more onto them
+  // reversing with the V-plow down: the back of the blade scrapes the snow it sits on and drags it along
+  function backDrag(u, S) {
+    const W = S.lot, c = Math.cos(u.a), s = Math.sin(u.a), half = (HC.WINTER.truckplow.w * 32 / 3) / 2, d = Math.min(52, (u.r || 16) * 2.1 + 6) - 4;
+    const bx = u.x + c * d, by = u.y + s * d; let n = 0;
+    for (let o = -half; o <= half + 0.01; o += 4) {
+      const x = bx - s * o, y = by + c * o, tx = Math.floor(x / TS), ty = Math.floor(y / TS);
+      if (HC.Lot.tile(W, x, y) !== T.SNOW) continue;
+      HC.Game.setTile(tx, ty, under(W, ty * W.w + tx)); n++;
+    }
+    for (const pl of W.snowPiles || []) if (pl.n > 0 && HC.dist(pl.x, pl.y, bx, by) < half * 0.8 + Math.sqrt(pl.n) * 1.5) { u.blade = (u.blade || 0) + pl.n; pl.n = 0; } // a pile in the way comes along too
+    if (W.snowPiles) W.snowPiles = W.snowPiles.filter((p) => p.n > 0);
+    if (n) { u.blade = (u.blade || 0) + n; u.plowed = (u.plowed || 0) + n; if (Math.random() < 0.5) HC.Game.dust(bx, by, '#f4f7fa', 2, 60); }
+    return n;
+  }
   function addSnow(W, x, y, n) {
     W.snowPiles = W.snowPiles || [];
     const near = W.snowPiles.find((p) => HC.dist(p.x, p.y, x, y) < 12 + Math.sqrt(p.n) * 1.5);
@@ -172,7 +186,7 @@
   }
   function dropBlade(u, S) { // the pusher stops or backs off: the snow it was carrying stays there as a heap
     if (!(u.blade > 0)) return;
-    const c = Math.cos(u.a), s = Math.sin(u.a), d = (u.r || 14) * 1.05 + 8;
+    const c = Math.cos(u.a), s = Math.sin(u.a), d = U.isTruck(u.kind) ? Math.min(52, (u.r || 16) * 2.1 + 6) - 16 : (u.r || 14) * 1.05 + 8;
     addSnow(S.lot, u.x + c * d, u.y + s * d, u.blade); u.blade = 0;
   }
   HC.snowAhead = (u) => u.blade || 0;
@@ -198,8 +212,14 @@
       if (active && u.plowUp && Math.abs(u.v || 0) > 20) HC.Game.hintOnce('Plow is up (G lowers it to plow).');
     }
     const bladeDown = U.isTruck(u.kind) ? !(u.plowT > 0.15) : !(u.armT > 0.3); // machines: the arms have to be down
-    if (HC.hasPlow(u.kind) && bladeDown && (u.v || 0) > 3) { const n = plowAt(u, S); if (n) u.v *= 1 - Math.min(0.5, n * 0.04); if (u.blade) u.v *= 1 - Math.min(0.6, u.blade * 0.004); } // a full pusher box gets heavy
-    else if (HC.hasPlow(u.kind) && u.blade > 0 && (u.v || 0) <= 0.5) dropBlade(u, S);
+    const truckPlow = U.isTruck(u.kind) && onUnit(u.kind, 'truckplow');
+    if (HC.hasPlow(u.kind) && bladeDown && (u.v || 0) > 3) {
+      if (truckPlow && u.blade > 0 && u.dragging) { dropBlade(u, S); u.dragging = false; } // done back-dragging: leave the pile and plow on
+      const n = plowAt(u, S); if (n) u.v *= 1 - Math.min(0.4, n * 0.5 * dt); if (u.blade) u.v *= 1 - Math.min(0.5, u.blade * 0.05 * dt); // snow loads the blade (the heavier the load, the slower you go)
+    } else if (truckPlow && bladeDown && (u.v || 0) < -3) { // back-drag: blade down in reverse pulls the snow away from a garage door or the end of a drive
+      const n = backDrag(u, S); if (n || u.blade) u.v *= 1 - Math.min(0.4, (n * 0.4 + (u.blade || 0) * 0.04) * dt); u.dragging = true;
+      if (active) HC.Game.hintOnce('Back-dragging: the blade pulls the snow along as you reverse. Stop or lift the plow (T) to leave the pile.');
+    } else if (HC.hasPlow(u.kind) && u.blade > 0 && (Math.abs(u.v || 0) <= 0.5 || (truckPlow && !bladeDown))) { dropBlade(u, S); u.dragging = false; }
     if (HC.hasSpreader(u.kind) && Math.abs(u.v || 0) > 3) {
       if ((u.salt || 0) > 0) saltAt(u, S);
       else if (active && S.job && S.job.type === 'snow_plowing') HC.Game.hintOnce('The spreader is empty. Fill it at the landscape supply pickup area (park there and press E).');
@@ -239,13 +259,16 @@
   // ---------- new jobs: snow plowing (winter), leaf cleanup (fall) ----------
   Object.assign(HC.JOBS, {
     snow_plowing: { name: 'Snow Plowing & Salting', color: '#7fa6c9', needs: ['truck'], disposal: 'place', blurb: 'Plow the parking area and drive (V-plow on a truck or a snow pusher on a machine), then salt the pavement with a spreader.' },
+    snow_lot: { name: 'Parking Lot Plowing', color: '#5f86b0', needs: ['truck'], disposal: 'place', blurb: 'A whole snowed-in parking lot: plow it (V-plow, or a snow pusher on a machine), push the piles to the edges, and salt it before it opens.' },
     leaf_cleanup: { name: 'Fall Leaf Cleanup', color: '#c8742a', needs: ['mower'], disposal: 'place', blurb: 'Mulch the fallen leaves off the lawn with a mower.' },
   });
   HC.REQUESTS = HC.REQUESTS || {};
   HC.REQUESTS.snow_plowing = ['We got buried last night. Can you plow the driveway and salt it?', 'Need the drive plowed and salted before somebody slips.', 'The driveway is drifted shut. Plow and salt, please.'];
+  HC.REQUESTS.snow_lot = ['Our parking lot needs plowing and salting before we open.', 'The church lot is buried and services are at nine. Can you clear it?', 'School lot: plow it, push the piles to the corners, salt it.', 'Apartment lot is snowed in. Tenants can\'t get out.', 'Grocery store lot needs to be clear by opening.'];
   HC.REQUESTS.leaf_cleanup = ['The yard is ankle deep in leaves.', 'Can you mulch up all these leaves before the snow?', 'Leaves everywhere. Mow them up for us?'];
   Object.assign(G.ESTIMATE, {
     snow_plowing(tier) { return { pay: 190 + tier * 110, par: 25 + tier * 8, summary: 'A snowed-in driveway and parking apron to plow and salt' }; },
+    snow_lot(tier) { return { pay: 620 + tier * 260, par: 70 + tier * 20, summary: 'A whole commercial parking lot to plow, push back and salt' }; },
     leaf_cleanup(tier) { return { pay: 210 + tier * 110, par: 35 + tier * 12, summary: 'A lawn buried in fallen leaves to mulch up' }; },
   });
   const tilesIn = (z, f) => { for (let y = Math.floor(z.y / TS); y < Math.floor((z.y + z.h) / TS); y++) for (let x = Math.floor(z.x / TS); x < Math.floor((z.x + z.w) / TS); x++) f(x, y); };
@@ -262,6 +285,13 @@
       tilesIn(ap, snow); tilesIn({ x: d.x, y: d.y0, w: d.w, h: y1 - d.y0 }, snow);
       lot.zone = z;
     },
+    snow_lot(lot) { // a commercial lot: the building, then blacktop with rows of stalls out to the road, all under snow
+      lot.trees = [];
+      const top = Math.ceil((lot.house.y + lot.house.h) / TS) + 1, x0 = 2, x1 = Math.floor(lot.pw / TS) - 2, y1 = Math.floor(lot.roadY / TS);
+      lot.bushes = []; lot.items = [];
+      for (let y = top; y < y1; y++) for (let x = x0; x < x1; x++) if (lot.tiles[y * lot.w + x] !== T.WATER) lot.set(x, y, T.SNOW);
+      lot.zone = { x: x0 * TS, y: top * TS, w: (x1 - x0) * TS, h: (y1 - top) * TS }; lot.snowUnder = true; lot.parking = true;
+    },
     leaf_cleanup(lot) {
       L.scatterTrees(lot, 6, ['oak', 'maple']);
       const z = { x: TS * 2, y: TS * 2, w: lot.pw - TS * 4, h: lot.roadY - TS * 4 };
@@ -277,7 +307,9 @@
       world.snowUnder = new Map(); world.snowPiles = [];
       for (let y = p.gy - 2; y < p.gy + p.ph + 2; y++) for (let x = p.gx; x < p.gx + p.pw; x++) {
         const i = y * world.w + x; if (world.tiles[i] !== T.SNOW) continue;
-        world.snowUnder.set(i, T.ASPHALT ?? T.ROAD); // blacktop under the snow
+        let ut = T.ASPHALT ?? T.ROAD; // blacktop under the snow; a parking lot has rows of painted stalls
+        if (lot.parking && world.zone) { const ry = y - Math.floor(world.zone.y / TS), rx = x - Math.floor(world.zone.x / TS); if (ry % 6 !== 2 && ry % 6 !== 3 && rx % 3 === 1) ut = T.LOTLINE; }
+        world.snowUnder.set(i, ut);
       }
     }
     return r;
@@ -290,10 +322,11 @@
       const okSnow = Math.floor(S.init.snow * 0.05), needSalt = Math.floor(S.init.snow * 0.7);
       const z = HC.world.zone, inner = z && { x: z.x + TS * 1.5, y: z.y + TS * 1.5, w: z.w - TS * 3, h: z.h - TS * 3 };
       const blocking = (S.lot.snowPiles || []).filter((p) => inner && p.n > 3 && HC.inRect(p.x, p.y, inner)).length;
-      return [{ label: 'Plow the driveway and apron', n: snow <= okSnow ? 1 : 0, of: 1, left: Math.max(0, snow - okSnow) },
+      return [{ label: S.job.type === 'snow_lot' ? 'Plow the parking lot' : 'Plow the driveway and apron', n: snow <= okSnow ? 1 : 0, of: 1, left: Math.max(0, snow - okSnow) },
         { label: 'Push the snow piles to the edges', n: blocking ? 0 : 1, of: 1, left: blocking },
-        { label: 'Salt the driveway', n: Math.min(salt, needSalt), of: needSalt, left: Math.max(0, needSalt - salt) }];
+        { label: S.job.type === 'snow_lot' ? 'Salt the parking lot' : 'Salt the driveway', n: Math.min(salt, needSalt), of: needSalt, left: Math.max(0, needSalt - salt) }];
     },
+    snow_lot: (S) => G.OBJECTIVES.snow_plowing(S),
     leaf_cleanup(S) {
       const leaves = count(S, (t) => t === T.LEAVES);
       S.init = S.init || { leaves: Math.max(1, leaves) };

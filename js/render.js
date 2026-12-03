@@ -1,7 +1,7 @@
 // Hollow Creek — 3D cartoon renderer (Three.js). Sim units are pixels (32 per tile); 1 tile = 1 world unit.
 'use strict';
 (() => {
-  const TS = HC.TILE, T = HC.T, G = 16; // ground texture pixels per tile
+  const TS = HC.TILE, T = HC.T, G = 13; // ground texture pixels per tile (13 keeps the bigger map's ground texture the same size as before)
   const U = (px) => px / TS;
   const gh = (x, y) => HC.World.heightAt(x, y);
   let renderer, scene, camera, hemi, sun, overlay, octx;
@@ -105,7 +105,7 @@
     snowMesh.visible = true; let i = 0;
     const put = (x, y, n, a) => { if (i >= 400) return; const r = 0.22 + Math.sqrt(n) * 0.11; _nd.position.set(U(x), gh(x, y) + r * 0.18, U(y)); _nd.rotation.set(0, a || 0, 0); _nd.scale.set(r * 2.2, r * 0.9, r * 1.5); _nd.updateMatrix(); snowMesh.setMatrixAt(i++, _nd.matrix); };
     for (const p of piles) if (inView(U(p.x), U(p.y), 4)) put(p.x, p.y, p.n, p.x * 0.01);
-    for (const u of carried) { const d = (u.r || 14) * 1.05 + 6; put(u.x + Math.cos(u.a) * d, u.y + Math.sin(u.a) * d, u.blade, -u.a); }
+    for (const u of carried) { const d = HC.Units.isTruck(u.kind) ? Math.min(52, (u.r || 16) * 2.1 + 6) - 16 : (u.r || 14) * 1.05 + 6; /* a back-drag load rides on the truck side of the V-plow */ put(u.x + Math.cos(u.a) * d, u.y + Math.sin(u.a) * d, u.blade, -u.a); }
     snowMesh.count = i; snowMesh.instanceMatrix.needsUpdate = true;
   }
   // land development: survey stakes with orange flagging at the corners of the house pad, and along the driveway
@@ -2122,7 +2122,7 @@
   // ---------- ground texture ----------
   const TILE_COL = {
     [T.GRASS]: '#7cc24f', [T.TALL]: '#64a63e', [T.DIRT]: '#a5805a', [T.GRAVEL]: '#aea692', [T.ROAD]: '#9a978a',
-    [T.MULCH]: '#83502d', [T.SOD]: '#5fd14c', [T.PAVER]: '#d6c4a4', [T.BED]: '#5c3b25', [T.MOWED]: '#86cc58', [T.WATER]: '#6b6a4a', [T.FIELD]: '#6f8a3a', [T.QUARRY]: '#b0a58f', [T.DIRTROAD]: '#97815f', [T.ROCKFACE]: '#b39470', [T.SNOW]: '#f4f7fa', [T.SALT]: '#6c7076', [T.LEAVES]: '#9a7a3a', [T.ASPHALT]: '#4a4c50',
+    [T.MULCH]: '#83502d', [T.SOD]: '#5fd14c', [T.PAVER]: '#d6c4a4', [T.BED]: '#5c3b25', [T.MOWED]: '#86cc58', [T.WATER]: '#6b6a4a', [T.FIELD]: '#6f8a3a', [T.QUARRY]: '#b0a58f', [T.DIRTROAD]: '#97815f', [T.ROCKFACE]: '#b39470', [T.SNOW]: '#f4f7fa', [T.SALT]: '#6c7076', [T.LEAVES]: '#9a7a3a', [T.ASPHALT]: '#4a4c50', [T.LOTLINE]: '#4a4c50',
   };
   const mix = (a, b, t) => { const A = parseInt(a.slice(1), 16), B = parseInt(b.slice(1), 16); const ch = (sh) => Math.round(((A >> sh) & 255) * (1 - t) + ((B >> sh) & 255) * t); return '#' + ((1 << 24) | (ch(16) << 16) | (ch(8) << 8) | ch(0)).toString(16).slice(1); };
   const hash = (x, y, s = 0) => {
@@ -2180,6 +2180,7 @@
       case T.GRAVEL: dots('#8f887a', 6); dots('#a49d8e', 6); dots('#ddd7ca', 5, 1); dots('#6f6a60', 3, 1); break;
       case T.ROAD: dots('#8a877a', 4); break;
       case T.ASPHALT: dots('#3e4044', 5); dots('#5e6064', 4, 1); break; // a blacktop drive
+      case T.LOTLINE: dots('#3e4044', 5); g.fillStyle = '#f2f0e6'; g.fillRect(px + Math.floor(G / 2) - 1, py, 2, G); break; // parking stall line
       case T.MULCH: dots('#a96d40', 6); break;
       case T.BED: dots('#7a4f30', 5); break;
       case T.SOD: g.fillStyle = '#4fb340'; g.fillRect(px, py + 7, G, 1); g.fillRect(px + 7, py, 1, 7); break;
@@ -3524,6 +3525,19 @@
     if (sp) { parts.push(P('box', '#d8d2c4', [b - 0.08, 0.36, 0], [0.18, 0.18, 0.3]), P('cone', '#d8d2c4', [b - 0.08, 0.24, 0], [0.24, 0.12, 0.24], [Math.PI, 0, 0]), P('cyl', '#2a2b2d', [b - 0.08, 0.15, 0], [0.16, 0.02, 0.16]), P('box', '#2a2b2d', [b + 0.02, 0.3, 0], [0.06, 0.04, 0.16])); }
     const m = model(build(parts)); o.add(m); o.userData.wgObj = m;
   }
+  // machines and trailers pitch and roll with the ground under them (sampled at the front, back and both sides), eased so they don't jitter
+  function groundTilt(o, x, y, a, r, flat) {
+    o.rotation.order = 'YZX';
+    let pitch = 0, roll = 0;
+    if (!flat) {
+      const d = Math.max(10, r * 0.85), w = Math.max(8, r * 0.6), c = Math.cos(a), s = Math.sin(a);
+      pitch = Math.atan2(gh(x + c * d, y + s * d) - gh(x - c * d, y - s * d), U(2 * d));
+      roll = -Math.atan2(gh(x - s * w, y + c * w) - gh(x + s * w, y - c * w), U(2 * w));
+      pitch = HC.clamp(pitch, -0.45, 0.45); roll = HC.clamp(roll, -0.4, 0.4);
+    }
+    const ud = o.userData; ud.tp = (ud.tp ?? pitch) + (pitch - (ud.tp ?? pitch)) * 0.25; ud.tr = (ud.tr ?? roll) + (roll - (ud.tr ?? roll)) * 0.25;
+    o.rotation.z = ud.tp; o.rotation.x = ud.tr;
+  }
   function syncUnits(S) {
     syncHose(S);
     for (const k in unitObjs) if (!S.units[k]) { scene.remove(unitObjs[k]); delete unitObjs[k]; } // sold
@@ -3548,6 +3562,7 @@
       }
       o.position.set(U(u.x), gh(u.x, u.y) + lift, U(u.y));
       o.rotation.y = -u.a;
+      groundTilt(o, u.x, u.y, u.a, u.r || 14, lift > 0 || !!u.boarded);
       winterGear(o, k);
       if (o.userData.arms) {
         o.userData.arms.rotation.z = (u.armT || 0) * 0.6 + (u.working ? Math.sin(performance.now() / 40) * 0.01 : 0);
@@ -3631,10 +3646,11 @@
       if (!o) { o = makeTrailerObj(t.kind); trailerObjs[t.id] = o; scene.add(o); }
       o.position.set(U(t.x), gh(t.x, t.y), U(t.y));
       o.rotation.y = -t.a;
-      if (HC.TRAILERS[t.kind].gooseneck) {
+      groundTilt(o, t.x, t.y, t.a, HC.TRAILERS[t.kind].r || 18, false);
+      if (HC.TRAILERS[t.kind].gooseneck) { o.rotation.z = o.userData.gz || 0;
         const rig = t.hitch && S.units[t.hitch], bh = rig ? (HC.EQUIP[rig.kind].gnBall || HC.EQUIP[HC.baseOf(rig.kind)].gnBall || 1.15) : 1.15;
         const want = Math.atan2(bh - 1.15, HC.TRAILERS[t.kind].len / 32 * 3);
-        o.rotation.z += (want - o.rotation.z) * 0.2;
+        o.userData.gz = (o.userData.gz || 0) + (want - (o.userData.gz || 0)) * 0.2; o.rotation.z = o.userData.gz + (o.userData.tp || 0);
       }
       o.userData.jack.visible = !t.hitch;
       rollWheels(o, t.x, t.y, t.a, null);
