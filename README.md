@@ -298,6 +298,30 @@ The title screen has three save slots. Each card shows the bank, day, jobs, rati
 | Right-drag / wheel | Turn / zoom the camera |
 | Esc / M | Pause / mute |
 
+## Dirt Sandbox (test site)
+
+`sandbox.html` (the "Dirt sandbox (test)" button on the title screen) is a separate test page for the dirt physics
+that grading jobs will use. Nothing there touches a saved game.
+
+* **Soil columns.** The ground is a 64 m height field of 0.25 m cells. Each cell has in-place bank ground in three
+  layers (topsoil 0.2 to 0.35 m, clay-loam subsoil, weathered shale 1.6 to 2.8 m down, with a shallow shale ledge),
+  plus any placed fill on top. Fill remembers its bank volume, its physical depth and what it's made of.
+* **Real numbers.** Bank density, swell and compacted volume per material (topsoil 1.45 t/m³ and 40% swell; clay loam
+  1.90 t/m³, 27% swell, 10% shrink compacted; shale 2.25 t/m³, 45% swell), angles of repose (35 to 40°), cut-face
+  angles, and specific cutting resistance (45, 100 and 1500 kPa). Volume is conserved exactly.
+* **Machines push with traction.** Pull = weight × grip (tracks or tires, moisture, soft ground), against rolling,
+  grade and tool resistance. Deep cuts stall the tracks, unripped shale stops the blade, tires spin in wet clay,
+  machines slide back off slopes steeper than their grip. Blade capacity follows the SAE rule (0.8 × W × H²) because
+  soil spills over the top and off the ends.
+* **Ripping.** The D6 and the 27 t track loader have rippers (T). The shank breaks rock out in a V and leaves it loose.
+* **Compaction.** Tracks, tires and the vibratory roller compact fill pass by pass, depending on ground pressure,
+  lift thickness and moisture (the Proctor curve: dry or wet soil won't reach 95%). Wet soft fill ruts and pumps.
+* **The fleet.** Every dirt-moving machine in the game: 20 t and 3.5 t excavators, D3 and D6 dozers, the 27 t track
+  loader, wheel loader, tractor loader, skid steer, large and mini track loaders (all with dirt buckets and rated
+  operating capacities), single, tandem and tri-axle dump trucks (volume and payload limits), and a 10 t roller.
+* **The pad.** Strip the topsoil, cut and fill to the staked grade (±5 cm), and compact the fill to 95%. G shows cut and
+  fill, C shows compaction, M cycles moisture.
+
 ## File structure
 
 ```
