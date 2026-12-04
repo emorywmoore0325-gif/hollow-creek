@@ -170,7 +170,8 @@ separate pieces, spread out behind the box.
 **Landscaping materials.** There's no landscaping crew any more. Buy sod, shrubs and pavers on pallets, and
 bulk mulch by the unit, in the shop (Landscape supply); it all waits in the pickup area at the landscape
 supply. Pallets need **pallet forks** (skid steer, mini skid, or clamp-on forks for the tractor's loader) and
-ride on flat deck trailers or the flatbed pickups' beds (never dump trailers). Mulch loads with a grapple or
+ride on flat deck trailers or the flatbed pickups' beds (never dump trailers). A held pallet sits on the fork
+tines, which stay level at any lift height, and it's set down exactly where the forks are. Mulch loads with a grapple or
 loader into a dump trailer or truck. Every sod and hardscape job card lists exactly what to buy and bring.
 On the job, park near the marked tiles, climb out (saw down) and hold click on each tile.
 
@@ -231,12 +232,24 @@ About 1.1 km × 825 m, with timber country to the east and south (Pine Knob, Ced
 roads lined with woodland tracts, each with a skid trail and a log landing): eight paved roads (7.2 m pavement, edge lines, 3 m / 9 m centre dashes, gravel
 shoulders), gravel logging roads, a creek with bridges, two ponds, farm fields, forest and meadows, and
 20+ customer homes in six styles (ranch, colonial, Cape Cod, farmhouse, log cabin, modern), some with
-attached garages. Fences run on tile centres so corners close.
+attached garages. Fences run on tile centres so corners close, and they're solid: a truck's nose and tail and a
+trailer's whole length stop at a fence, not just the middle of the vehicle.
+
+**Hills.** The land rolls: long, gentle rises and dips (never steeper than about 5%) that the roads and lots follow,
+a valley along the creek and around the ponds, bigger rounded hills in the woods and open country, and wooded
+ridges up to ~40 m along the edges of the map. Commercial yards sit on graded, level pads, and every house and
+garage sits on its own level pad with a foundation that shows on the downhill side. Machines slow down climbing
+and the camera lifts over any hill between it and you.
+
+**Ground.** The painted map gets a fine detail layer that changes with the surface: grass blades and clumps,
+gravel stones with lit tops and shadowed edges, and soil with clods and cracks, blended at two scales so it
+doesn't visibly repeat.
 
 ## Co-op with friends
 
-On the title screen, **Host co-op** opens your company (the selected save slot) and shows a 5-letter room code.
-Friends type their name and the code, pick which of their own save slots to bring, and press **Join**. Up to 4 players.
+On the title screen, pick a company in the co-op drop-down and press **Host with this company**: it opens that
+save and shows a 5-letter room code at the top of the screen. Friends pick their own company in the same
+drop-down, type their name and the code, and press **Join**. Up to 4 players.
 
 * **Everyone has their own company** by default: their own yard (Yard B, C or D on the host's map), machines,
   jobs, bank, invoices and save. Each player's computer runs their own company; the world is shared, so you

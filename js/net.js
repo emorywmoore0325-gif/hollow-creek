@@ -52,7 +52,8 @@
     await loadPeerJS();
     return new Promise((res, rej) => {
       const peer = new window.Peer(PREFIX + code);
-      peer.on('open', () => res(peer));
+      const to = setTimeout(() => { try { peer.destroy(); } catch (e) {} rej(new Error('Could not reach the multiplayer server. Check your internet connection and try again.')); }, 20000);
+      peer.on('open', () => { clearTimeout(to); res(peer); });
       peer.on('error', (e) => rej(new Error(e.type === 'unavailable-id' ? 'That room code is taken. Try again.' : 'Could not reach the multiplayer server (' + e.type + ').')));
       peer.on('connection', (c) => c.on('open', () => onConn(wrapPeerConn(c))));
     });
@@ -61,6 +62,7 @@
     await loadPeerJS();
     return new Promise((res, rej) => {
       const peer = new window.Peer();
+      setTimeout(() => rej(new Error('No answer from that room. Check the code and that the host is still in the game.')), 20000);
       peer.on('error', (e) => rej(new Error(e.type === 'peer-unavailable' ? 'No game with that code. Check it with the host.' : 'Could not reach the multiplayer server (' + e.type + ').')));
       peer.on('open', () => {
         const c = peer.connect(PREFIX + code, { reliable: true });

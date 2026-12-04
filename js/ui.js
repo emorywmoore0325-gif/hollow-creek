@@ -44,15 +44,15 @@
         </div>
         <section class="slots coop-box" aria-label="Co-op">
           <h3>Co-op with friends</h3>
-          <p class="small">Host your company (the slot above), and friends join with the room code. Everyone brings their own company: their own yard, machines, jobs and bank, in the same town. In the game, a friend can switch to working for the host's company (shared machines, jobs and bank) and back.</p>
+          <p class="small">Pick a company in the drop-down, then host it, or type a friend's room code and join with it. Everyone brings their own company: their own yard, machines, jobs and bank, in the same town. In the game, a friend can switch to working for the host's company (shared machines, jobs and bank) and back.</p>
           <div class="coop-row">
-            <button class="btn" id="b-host">Host co-op (slot ${HC.Save.slot})</button>
+            <label class="small coop-lbl" for="coop-slot">Company</label>
+            <select id="coop-slot">${Array.from({ length: HC.Save.SLOTS }, (_, i) => { const n = i + 1, inf = HC.Save.info(n); return `<option value="${n}"${n === HC.Save.slot ? ' selected' : ''}>${inf && inf.label ? esc(inf.label) : 'Slot ' + n}: ${inf ? esc(inf.name) + ', day ' + inf.day : 'a new company'}</option>`; }).join('')}</select>
+            <button class="btn" id="b-host">Host with this company</button>
           </div>
           <div class="coop-row">
             <input id="coop-name" type="text" maxlength="16" placeholder="Your name" autocomplete="off">
             <input id="coop-code" type="text" maxlength="8" placeholder="Room code" autocomplete="off">
-            <label class="small coop-lbl" for="coop-slot">Bring</label>
-            <select id="coop-slot">${Array.from({ length: HC.Save.SLOTS }, (_, i) => { const n = i + 1, inf = HC.Save.info(n); return `<option value="${n}"${n === HC.Save.slot ? ' selected' : ''}>${inf && inf.label ? esc(inf.label) : 'Slot ' + n}: ${inf ? esc(inf.name) + ', day ' + inf.day : 'a new company'}</option>`; }).join('')}</select>
             <button class="btn" id="b-join">Join</button>
           </div>
           <p class="small" id="coop-msg" role="status"></p>
@@ -95,9 +95,10 @@
     const msg = (t) => { const el = $('coop-msg'); if (el) el.textContent = t; else if (t && !/^Connecting/.test(t)) HC.Game.toast(t, 'bad'); };
     bind('#b-host', async () => {
       msg('Opening a room...');
-      if (HC.Save.has()) HC.Save.load(); else HC.Save.reset();
+      const n = +$('coop-slot').value || HC.Save.slot; // host with the company picked in the drop-down
+      HC.Save.setSlot(n); if (HC.Save.has(n)) HC.Save.load(); else HC.Save.reset();
       go();
-      try { const code = await HC.Net.host(); HC.Game.toast(`Co-op room open. Room code: ${code}. Friends press Join on the title screen and type it in.`, 'good'); }
+      try { const code = await HC.Net.host(); HC.Game.toast(`Co-op room open. Room code: ${code} (shown at the top of the screen). Friends press Join on the title screen and type it in.`, 'good'); }
       catch (e) { HC.Game.toast(e.message || 'Could not open a co-op room.', 'bad'); }
     });
     const joinAs = async (mode) => {

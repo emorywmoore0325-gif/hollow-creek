@@ -371,6 +371,7 @@
         for (const [ri, x] of cands) { r = placeLots(world, ROADS[ri], roadSamples[ri], rd, taken, 26, 16, x); if (r) break; }
         if (r) { taken.push(r); coopR.push(r); }
       }
+      world.yardRects = taken.slice(); // the commercial yards (graded level); house lots come next
       let id = 1;
       for (let i = 0; i < ROADS.length; i++) {
         if (!ROADS[i].lots && !ROADS[i].tracts) continue;
@@ -505,8 +506,50 @@
   }
 
   // Rolling hills, flattened at roads, lots and yards; carved down for the creek and pond
+  // true distance (tiles) to the nearest road or gravel road anywhere on the map: a two-pass chamfer sweep seeded from the near-field values
+  function fullRoadDist(world) {
+    const rd = world.roadDist, dd = world.dirtDist || rd, D = new Float32Array(W * H);
+    for (let i = 0; i < W * H; i++) D[i] = Math.min(rd[i] < 8.5 ? rd[i] : 1e4, dd[i] < 2.5 ? dd[i] + 0.4 : 1e4);
+    return chamfer(D);
+  }
+  function chamfer(D) { // spread near-field distances across the whole map
+    const S2 = Math.SQRT2;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; let v = D[i];
+      if (x > 0) v = Math.min(v, D[i - 1] + 1); if (y > 0) { v = Math.min(v, D[i - W] + 1); if (x > 0) v = Math.min(v, D[i - W - 1] + S2); if (x < W - 1) v = Math.min(v, D[i - W + 1] + S2); } D[i] = v; }
+    for (let y = H - 1; y >= 0; y--) for (let x = W - 1; x >= 0; x--) { const i = y * W + x; let v = D[i];
+      if (x < W - 1) v = Math.min(v, D[i + 1] + 1); if (y < H - 1) { v = Math.min(v, D[i + W] + 1); if (x < W - 1) v = Math.min(v, D[i + W + 1] + S2); if (x > 0) v = Math.min(v, D[i + W - 1] + S2); } D[i] = v; }
+    return D;
+  }
   function buildHeights(world, taken, noise) {
-    const hT = new Float32Array(W * H);
+    const hT = new Float32Array(W * H), RD = fullRoadDist(world);
+    // the lay of the land: long, gentle rises and dips the roads and lots follow (never steeper than ~5%), sinking into a valley
+    // along the creek and around the ponds; commercial yards sit on graded, level pads
+    const roll = (x, y) => 1.9 + 1.05 * Math.sin(x * 0.029 + 0.7) * Math.cos(y * 0.034 - 0.2) + 0.75 * Math.sin((x * 0.6 + y) * 0.021 + 2.1);
+    const yards = (world.yardRects || []).map((r) => ({ r, h: roll(r.gx + r.pw / 2, r.gy + r.ph / 2) }));
+    const WD = new Float32Array(W * H); // full distance to the creek or any pond
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x, pd = (pondD(x + 0.5, y + 0.5) - 1) * 4.5 + 1; WD[i] = Math.min(world.waterDist[i] < 2.5 ? world.waterDist[i] : 1e4, pd < 3 ? Math.max(0, pd) : 1e4); }
+    chamfer(WD);
+    const M = new Float32Array(W * H);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = y * W + x; let m = roll(x, y);
+      for (const Y of yards) { // ease onto the yard's level pad over ~14 tiles
+        const dx = Math.max(Y.r.gx - x, 0, x - (Y.r.gx + Y.r.pw - 1)), dy = Math.max(Y.r.gy - y, 0, y - (Y.r.gy + Y.r.ph - 1)), d = Math.hypot(dx, dy);
+        if (d < 14) { const t = 1 - d / 14, w = t * t * (3 - 2 * t); m = HC.lerp(m, Y.h, w); }
+      }
+      const wt = HC.clamp((WD[i] - 2) / 28, 0, 1);
+      M[i] = Math.max(0, m) * wt * wt * (3 - 2 * wt);
+    }
+    // each house (and the garage spot beside it) sits on a graded level pad that eases out into the sloping lot
+    const padW = new Float32Array(W * H), padH = new Float32Array(W * H);
+    for (const hs of world.houses) {
+      const x0 = hs.x / TS - (hs.yard ? 1 : 7.5), x1 = (hs.x + hs.w) / TS + (hs.yard ? 1 : 7.5), y0 = hs.y / TS - 1.5, y1 = (hs.y + hs.h) / TS + 1.5, B = 4;
+      const cx = Math.floor((hs.x + hs.w / 2) / TS), cy = Math.floor((hs.y + hs.h / 2) / TS), ph = M[HC.clamp(cy, 0, H - 1) * W + HC.clamp(cx, 0, W - 1)];
+      for (let y = Math.max(0, Math.floor(y0 - B)); y <= Math.min(H - 1, Math.ceil(y1 + B)); y++) for (let x = Math.max(0, Math.floor(x0 - B)); x <= Math.min(W - 1, Math.ceil(x1 + B)); x++) {
+        const dx = Math.max(x0 - (x + 0.5), 0, x + 0.5 - x1), dy = Math.max(y0 - (y + 0.5), 0, y + 0.5 - y1), t = HC.clamp(1 - Math.hypot(dx, dy) / B, 0, 1), w = t * t * (3 - 2 * t), i = y * W + x;
+        if (w > padW[i]) { padW[i] = w; padH[i] = ph; }
+      }
+    }
+    for (let i = 0; i < W * H; i++) if (padW[i] > 0) M[i] = HC.lerp(M[i], padH[i], padW[i]);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const i = y * W + x;
       let lotD = 99;
@@ -518,6 +561,15 @@
       const f = HC.clamp((flatD - 1) / 7, 0, 1);
       const hill = 1.6 * (noise(x * 0.7 + 40, y * 0.7 - 10) - 0.35) + 0.5 * Math.sin(x * 0.06) * Math.cos(y * 0.05);
       let h = 0.12 + f * Math.max(-0.1, hill) * 1.4;
+      // real hills: broad, rounded rises in the open country and woods (up to ~12 m), easing in over ~40 m from roads and lots so every grade stays drivable,
+      // and wooded ridges climbing along the edges of the map (up to ~30 m) so the town sits in a valley
+      const fb = HC.clamp((Math.min(RD[i] - 1.3, lotD) - 2) / 14, 0, 1);
+      if (fb > 0) {
+        const big = 2.6 * (noise(x * 0.32 + 13, y * 0.32 + 71) - 0.42) + 1.4 * Math.sin(x * 0.037 + 1.3) * Math.cos(y * 0.031 - 0.4);
+        const edge = Math.min(x, y, W - 1 - x, H - 1 - y), ridge = Math.pow(HC.clamp((18 - edge) / 18, 0, 1), 1.6) * (6.5 + 3.5 * noise(x * 0.5 + 3, y * 0.5 + 9));
+        const wf = HC.clamp((WD[i] - 2) / 12, 0, 1); // the hills come down to the creek and ponds as banks, not cliffs
+        h += fb * fb * (3 - 2 * fb) * wf * wf * (3 - 2 * wf) * (Math.max(0, big) + ridge); // smoothstep: no kink where the hill starts
+      }
       const pond = pondD(x + 0.5, y + 0.5);
       const wd = Math.min(world.waterDist[i] - 0.6, (pond - 1) * 4.5);
       // quarry: flat floor inside a ring of rock berms, open at the entrance
@@ -529,6 +581,7 @@
         const bench = edge < 1.5 ? 3 : edge < 3 ? 2 : edge < 4.5 ? 1 : 0;
         h = gate ? 0.12 : 0.12 + bench * 0.8;
       }
+      h += M[i];
       if (wd < 2.4 && world.roadDist[i] > 1.7) h = HC.lerp(h, HC.lerp(-0.6, h, HC.clamp(wd / 2.4, 0, 1)), HC.clamp((world.roadDist[i] - 1.7) / 0.35, 0, 1)); // the road stays level all the way across a bridge
       hT[i] = h;
     }

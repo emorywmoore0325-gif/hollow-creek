@@ -4,6 +4,8 @@
   const TS = HC.TILE, T = HC.T, G = 13; // ground texture pixels per tile (13 keeps the bigger map's ground texture the same size as before)
   const U = (px) => px / TS;
   const gh = (x, y) => HC.World.heightAt(x, y);
+  // a building on sloping ground: set it at the highest corner of its footprint (its foundation wall shows on the downhill side, nothing floats)
+  const ghPad = (x, y, w, h) => Math.max(gh(x + w / 2, y + h / 2), gh(x, y), gh(x + w, y), gh(x, y + h), gh(x + w, y + h));
   let renderer, scene, camera, hemi, sun, overlay, octx;
   let groundCanvas, gctx, groundTex, groundDirty = false, lastUpload = 0, lastMip = 0, dirtyR = null, mipDirty = false;
   const markDirty = (x0, y0, x1, y1) => { if (!dirtyR) dirtyR = [x0, y0, x1, y1]; else { dirtyR[0] = Math.min(dirtyR[0], x0); dirtyR[1] = Math.min(dirtyR[1], y0); dirtyR[2] = Math.max(dirtyR[2], x1); dirtyR[3] = Math.max(dirtyR[3], y1); } };
@@ -515,7 +517,7 @@
   }
   function sidingM(W, D, y0, y1, c) { const p = []; for (let y = y0 + 0.25; y < y1; y += 0.32) p.push(Pm('box', HC.shade(c, -0.07), [0, y, D / 2 + 0.006], [W, 0.025, 0.01]), Pm('box', HC.shade(c, -0.07), [0, y, -D / 2 - 0.006], [W, 0.025, 0.01])); return p; }
   function styledHouseGeo(h) {
-    const Wt = (h.w / TS) * 3, D = (h.h / TS) * 3, p = [];
+    const Wt = (h.w / TS) * 3, D = (h.h / TS) * 3, p = [Pm('box', '#8a8278', [0, -0.95, 0], [Wt + 0.16, 2.1, D + 0.16])]; // poured foundation, deep enough for a sloping lot
     const gW = h.garage ? 6.2 : 0, W = Wt - gW, cx = h.garage === 'L' ? gW / 2 : h.garage === 'R' ? -gW / 2 : 0;
     const shift = (parts) => parts.map((q) => ({ ...q, pos: [q.pos[0] + cx * MM, q.pos[1], q.pos[2]] }));
     const st = h.style || 'ranch', body = [];
@@ -613,7 +615,7 @@
     }
     const W = U(h.w), D = U(h.h), wallH = h.shed ? 2.2 : 1.7, roofH = h.shed ? 1.0 : 1.5;
     const parts = [
-      P('box', HC.shade(h.wall, -0.25), [0, 0.1, 0], [W + 0.1, 0.2, D + 0.1]), // foundation
+      P('box', HC.shade(h.wall, -0.25), [0, -0.3, 0], [W + 0.1, 1.0, D + 0.1]), // foundation (runs down into the ground for sloping sites)
       P('box', h.wall, [0, wallH / 2 + 0.1, 0], [W, wallH, D]),
       P(prism(W + 0.5, D + 0.5, roofH), h.roof, [0, wallH + 0.1, 0]),
       P('box', HC.shade(h.roof, 0.2), [0, wallH + roofH + 0.06, 0], [W + 0.5, 0.1, 0.1]),
@@ -2044,7 +2046,7 @@
   function shedGeo(sh) {
     const W = U(sh.w), D = U(sh.h), p = [];
     const hy = (m) => m / 3 / 0.62; // metres to the shed's (vertically squashed) tile units
-    const slab = () => p.push(P('box', '#a9a59c', [0, 0.02, 0], [W + 0.3, 0.04, D + 0.3]), P('box', '#9a968c', [0, 0.021, D / 2 + 0.55], [W + 0.3, 0.04, 1.1]));
+    const slab = () => p.push(P('box', '#a9a59c', [0, 0.02, 0], [W + 0.3, 0.04, D + 0.3]), P('box', '#8f8b82', [0, -0.6, 0], [W + 0.28, 1.2, D + 0.28]), /* slab and its footing wall down into the slope */ P('box', '#9a968c', [0, 0.021, D / 2 + 0.55], [W + 0.3, 0.04, 1.1]));
     if (sh.style === 'carport') { // steel carport: square posts with knee braces, eave beams, a ribbed metal roof pitched to the back, a concrete pad
       slab(); const ph = hy(3.3), POST = '#e9e7e1', ROOF = '#7a2a22'; // 3.3 m to the eaves: room for a lifted truck
       for (const x of [-W / 2 + 0.1, W / 2 - 0.1]) for (const z of [-D / 2 + 0.1, 0, D / 2 - 0.1]) {
@@ -2121,8 +2123,8 @@
 
   // ---------- ground texture ----------
   const TILE_COL = {
-    [T.GRASS]: '#7cc24f', [T.TALL]: '#64a63e', [T.DIRT]: '#a5805a', [T.GRAVEL]: '#aea692', [T.ROAD]: '#9a978a',
-    [T.MULCH]: '#83502d', [T.SOD]: '#5fd14c', [T.PAVER]: '#d6c4a4', [T.BED]: '#5c3b25', [T.MOWED]: '#86cc58', [T.WATER]: '#6b6a4a', [T.FIELD]: '#6f8a3a', [T.QUARRY]: '#b0a58f', [T.DIRTROAD]: '#97815f', [T.ROCKFACE]: '#b39470', [T.SNOW]: '#f4f7fa', [T.SALT]: '#6c7076', [T.LEAVES]: '#9a7a3a', [T.ASPHALT]: '#4a4c50', [T.LOTLINE]: '#4a4c50',
+    [T.GRASS]: '#6fae47', [T.TALL]: '#5f9a3c', [T.DIRT]: '#9a7853', [T.GRAVEL]: '#9c9585', [T.ROAD]: '#9a978a', // natural, less candy-coloured greens and a real grey-tan gravel
+    [T.MULCH]: '#83502d', [T.SOD]: '#5cb847', [T.PAVER]: '#d6c4a4', [T.BED]: '#5c3b25', [T.MOWED]: '#7ab950', [T.WATER]: '#6b6a4a', [T.FIELD]: '#6f8a3a', [T.QUARRY]: '#a39a86', [T.DIRTROAD]: '#97815f', [T.ROCKFACE]: '#b39470', [T.SNOW]: '#f4f7fa', [T.SALT]: '#6c7076', [T.LEAVES]: '#9a7a3a', [T.ASPHALT]: '#4a4c50', [T.LOTLINE]: '#4a4c50',
   };
   const mix = (a, b, t) => { const A = parseInt(a.slice(1), 16), B = parseInt(b.slice(1), 16); const ch = (sh) => Math.round(((A >> sh) & 255) * (1 - t) + ((B >> sh) & 255) * t); return '#' + ((1 << 24) | (ch(16) << 16) | (ch(8) << 8) | ch(0)).toString(16).slice(1); };
   const hash = (x, y, s = 0) => {
@@ -2177,7 +2179,7 @@
           if (m) for (let s2 = 0; s2 < 9; s2++) if (m & (1 << s2)) { const q = G / 3; g.fillStyle = (x + Math.floor(s2 / 3)) % 2 ? 'rgba(150,214,100,0.95)' : 'rgba(128,196,82,0.95)'; g.fillRect(px + (s2 % 3) * q, py + Math.floor(s2 / 3) * q, Math.ceil(q), Math.ceil(q)); } }
         break;
       case T.DIRT: dots('rgba(110,82,52,0.6)', 6, 3); dots('#8d6c48', 4); dots('#b08e66', 3, 1); dots('#9a948a', 2, 2); if (hash(x, y, 33) < 0.12) { g.strokeStyle = 'rgba(80,58,36,0.6)'; g.lineWidth = 1; g.beginPath(); const a3 = hash(x, y, 34) * 3; g.moveTo(px + G / 2 - Math.cos(a3) * 5, py + G / 2 - Math.sin(a3) * 5); g.lineTo(px + G / 2 + Math.cos(a3) * 5, py + G / 2 + Math.sin(a3) * 5); g.stroke(); } break; // pebbles and the odd twig
-      case T.GRAVEL: dots('#8f887a', 6); dots('#a49d8e', 6); dots('#ddd7ca', 5, 1); dots('#6f6a60', 3, 1); break;
+      case T.GRAVEL: dots('#857e70', 8); dots('#a49d8e', 7); dots('#c2bbac', 4, 1); dots('#625d54', 5, 1); break;
       case T.ROAD: dots('#8a877a', 4); break;
       case T.ASPHALT: dots('#3e4044', 5); dots('#5e6064', 4, 1); break; // a blacktop drive
       case T.LOTLINE: dots('#3e4044', 5); g.fillStyle = '#f2f0e6'; g.fillRect(px + Math.floor(G / 2) - 1, py, 2, G); break; // parking stall line
@@ -2411,17 +2413,37 @@
 
   // 256x256 tiling noise: R = fine blades and grit, G = mid clumps, B = soft blotches
   let detTex = null;
+  // ground detail, one pattern per channel (each averages 0.5): R grass (blades and clumps), G gravel (stones with lit tops and
+  // shadowed edges), B soil (clods, pebbles, cracks). The ground shader picks the pattern from the painted colour underneath.
   function detailTexture() {
     if (detTex) return detTex;
-    const N = 256, c = document.createElement('canvas'); c.width = c.height = N;
+    const N = 512, c = document.createElement('canvas'); c.width = c.height = N;
     const g = c.getContext('2d'), img = g.createImageData(N, N), r = rnd(7);
-    const val = new Float32Array(N * N * 3);
-    for (let i = 0; i < N * N; i++) { val[i * 3] = 0.5 + (r() - 0.5) * 0.5; val[i * 3 + 1] = 0.5; val[i * 3 + 2] = 0.5; }
-    const blob = (ch, n, rad, amp) => { for (let k = 0; k < n; k++) { const cx = r() * N, cy = r() * N, a = (r() - 0.5) * amp; for (let dy = -rad; dy <= rad; dy++) for (let dx = -rad; dx <= rad; dx++) { const d = Math.hypot(dx, dy) / rad; if (d > 1) continue; const x = (Math.floor(cx + dx) + N) % N, y = (Math.floor(cy + dy) + N) % N; val[(y * N + x) * 3 + ch] += a * (1 - d * d); } } };
-    blob(1, 220, 6, 0.5); blob(2, 60, 22, 0.45);
-    for (let k = 0; k < 900; k++) { const x = Math.floor(r() * N), y0 = Math.floor(r() * N), len = 2 + Math.floor(r() * 4), dk = r() < 0.5 ? -0.35 : 0.3; for (let j = 0; j < len; j++) { const y = (y0 - j + N) % N; val[(y * N + x) * 3] += dk; } } // blades
-    for (let i = 0; i < N * N; i++) for (let ch = 0; ch < 3; ch++) img.data[i * 4 + ch] = Math.max(0, Math.min(255, val[i * 3 + ch] * 255));
-    for (let i = 0; i < N * N; i++) img.data[i * 4 + 3] = 255;
+    const val = new Float32Array(N * N * 3).fill(0.5);
+    const at = (x, y) => (((y % N) + N) % N) * N + (((x % N) + N) % N);
+    const add = (ch, x, y, a) => { val[at(x, y) * 3 + ch] += a; };
+    const blob = (ch, n, rad, amp) => { for (let k = 0; k < n; k++) { const cx = r() * N, cy = r() * N, a = (r() - 0.5) * amp, rr = rad * (0.6 + r() * 0.8); for (let dy = -rr; dy <= rr; dy++) for (let dx = -rr; dx <= rr; dx++) { const d = Math.hypot(dx, dy) / rr; if (d <= 1) add(ch, Math.floor(cx + dx), Math.floor(cy + dy), a * (1 - d * d)); } } };
+    // grass: darker soil gaps in clumps, then thousands of thin blades leaning every way, light tips and dark bases
+    blob(0, 260, 14, 0.35);
+    for (let k = 0; k < 14000; k++) {
+      const x0 = r() * N, y0 = r() * N, len = 4 + r() * 10, lean = (r() - 0.5) * 0.9, lit = r() < 0.55;
+      for (let j = 0; j < len; j++) { const t = j / len; add(0, Math.floor(x0 + lean * j), Math.floor(y0 - j), (lit ? 0.05 + t * 0.16 : -0.1 - (1 - t) * 0.08) * 0.8); }
+    }
+    // gravel: packed stones of a few sizes, each lit from the top-left with a dark rim and a shadow below-right
+    for (let k = 0; k < 2600; k++) {
+      const cx = r() * N, cy = r() * N, rr = 1.6 + r() * r() * 5.5, tone = (r() - 0.5) * 0.3;
+      for (let dy = -rr - 2; dy <= rr + 2; dy++) for (let dx = -rr - 2; dx <= rr + 2; dx++) {
+        const d = Math.hypot(dx, dy) / rr, x = Math.floor(cx + dx), y = Math.floor(cy + dy);
+        if (d <= 1) add(1, x, y, tone + 0.14 * (1 - d) - 0.12 * ((dx + dy) / (rr * 2)) - (d > 0.8 ? 0.12 : 0));
+        else if (d <= 1.35 && dx + dy > 0) add(1, x, y, -0.1);
+      }
+    }
+    // soil: broad damp patches, clods, small pebbles and hairline cracks
+    blob(2, 90, 30, 0.3); blob(2, 900, 3.5, 0.45);
+    for (let k = 0; k < 500; k++) { const cx = r() * N, cy = r() * N, rr = 1 + r() * 1.8; for (let dy = -rr; dy <= rr; dy++) for (let dx = -rr; dx <= rr; dx++) if (Math.hypot(dx, dy) <= rr) add(2, Math.floor(cx + dx), Math.floor(cy + dy), dx + dy < 0 ? 0.25 : 0.08); }
+    for (let k = 0; k < 70; k++) { let x = r() * N, y = r() * N, a = r() * 6.28; for (let j = 0; j < 40; j++) { a += (r() - 0.5) * 0.8; x += Math.cos(a); y += Math.sin(a); add(2, Math.floor(x), Math.floor(y), -0.22); } }
+    for (let ch = 0; ch < 3; ch++) { let m = 0; for (let i = 0; i < N * N; i++) m += val[i * 3 + ch]; m /= N * N; for (let i = 0; i < N * N; i++) val[i * 3 + ch] += 0.5 - m; } // keep each pattern centred on 0.5
+    for (let i = 0; i < N * N; i++) { for (let ch = 0; ch < 3; ch++) img.data[i * 4 + ch] = Math.max(0, Math.min(255, val[i * 3 + ch] * 255)); img.data[i * 4 + 3] = 255; }
     g.putImageData(img, 0, 0);
     detTex = new THREE.CanvasTexture(c);
     detTex.wrapS = detTex.wrapT = THREE.RepeatWrapping;
@@ -2449,10 +2471,18 @@
     // a fine tiling grass/soil texture over the painted map (crisp up close), plus a broad colour drift to break up big areas
     const det = detailTexture();
     mat.onBeforeCompile = (sh) => {
-      sh.uniforms.detailMap = { value: det }; sh.uniforms.detRep = { value: new THREE.Vector2(W * 1.3, H * 1.3) };
+      sh.uniforms.detailMap = { value: det }; sh.uniforms.detRep = { value: new THREE.Vector2(W * 0.75, H * 0.75) }; // one 512 px repeat every ~4 m
       sh.fragmentShader = 'uniform sampler2D detailMap;\nuniform vec2 detRep;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
-        vec3 dA = texture2D(detailMap, vUv * detRep).rgb, dB = texture2D(detailMap, vUv * detRep * 0.21 + 0.37).rgb, dC = texture2D(detailMap, vUv * detRep * 0.031 + 0.71).rgb;
-        diffuseColor.rgb *= (0.86 + 0.28 * dA.r) * (0.94 + 0.12 * dB.g) * (0.92 + 0.16 * dC.b);`);
+        vec3 base = diffuseColor.rgb;
+        float mx = max(base.r, max(base.g, base.b)), mn = min(base.r, min(base.g, base.b)), sat = (mx - mn) / (mx + 0.001);
+        float grassW = smoothstep(0.0, 0.05, base.g - max(base.r, base.b));
+        float grayW = (1.0 - grassW) * (1.0 - smoothstep(0.1, 0.25, sat)) * (1.0 - smoothstep(0.7, 0.88, mx)); // gravel, asphalt, rock (not snow)
+        float dirtW = max(0.0, 1.0 - grassW - grayW) * (1.0 - smoothstep(0.7, 0.88, mx));
+        vec3 d1 = texture2D(detailMap, vUv * detRep).rgb, d2 = texture2D(detailMap, vUv * detRep * 2.37 + 0.31).rgb, d3 = texture2D(detailMap, vUv * detRep * 0.043 + 0.71).rgb;
+        vec3 dd = mix(d1, d2, 0.4) - 0.5;
+        float k = grassW * dd.r * 1.1 + grayW * dd.g * 1.35 + dirtW * dd.b * 0.95 + (1.0 - grassW - grayW - dirtW) * dd.b * 0.12;
+        diffuseColor.rgb *= (1.0 + k) * (0.9 + 0.2 * d3.b);
+        diffuseColor.rgb += grassW * max(dd.r, 0.0) * vec3(0.05, 0.05, -0.01); // sunlit blade tips go a little yellow`);
     };
     const m = new THREE.Mesh(g, mat);
     m.receiveShadow = true;
@@ -2742,7 +2772,7 @@
       const m = model(shedGeo(sh));
       m.scale.y = 0.62; if (sh.flip) m.rotation.y = Math.PI;
       shedModels.push({ m, sh });
-      m.position.set(U(sh.x + sh.w / 2), gh(sh.x + sh.w / 2, sh.y + sh.h / 2), U(sh.y + sh.h / 2));
+      m.position.set(U(sh.x + sh.w / 2), ghPad(sh.x, sh.y, sh.w, sh.h), U(sh.y + sh.h / 2));
       worldGroup.add(m);
     }
   }
@@ -2938,7 +2968,7 @@
       return m;
     }, (h, m) => {
       if (m.userData.dmg !== h.damaged.length) { meshes.houses.delete(h.id); scene.remove(m); return; }
-      m.position.set(U(h.x + h.w / 2), gh(h.x + h.w / 2, h.y + h.h / 2), U(h.y + h.h / 2));
+      m.position.set(U(h.x + h.w / 2), ghPad(h.x, h.y, h.w, h.h), U(h.y + h.h / 2));
     });
     if (saleSign) { const r = world.yards.find((y) => y.id === 'ridge'); saleSign.visible = !r.owned; }
     // see through a shed roof when what you're controlling is under it
@@ -3017,7 +3047,7 @@
   const palObjs = {};
   function syncPallets(S) {
     const list = (HC.company && HC.company.pallets) || [];
-    for (const id in palObjs) if (!list.some((p) => p.id === +id || p.id === id)) { scene.remove(palObjs[id]); delete palObjs[id]; }
+    for (const id in palObjs) if (!list.some((p) => p.id === +id || p.id === id)) { palObjs[id].removeFromParent(); delete palObjs[id]; }
     for (const p of list) {
       let o = palObjs[p.id];
       if (!o) {
@@ -3026,6 +3056,15 @@
         palObjs[p.id] = o; scene.add(o);
       }
       const r = p.ride, P = HC.PALLETS[p.mat];
+      o.userData.load.scale.y = Math.max(0.12, p.qty / ((P && P.per) || 10));
+      // held: the pallet rides ON the tines (child of the fork frame), the tines slid between its stringers, so it follows every arm move and tilt
+      const fa = r && r.held ? (S.attachments || []).find((a) => a.on === r.held && a.kind === 'forks') : null, fo = fa && attObjs[fa.id];
+      if (fo && fo.parent && fo.parent !== scene) {
+        if (o.parent !== fo) fo.add(o);
+        o.position.set((3.07 - PLATE[0]) * MM, (-1.63 - 0.112 - PLATE[1]) * MM, 0); o.rotation.set(0, 0, 0);
+        o.visible = fo.visible; continue;
+      }
+      if (o.parent !== scene) scene.add(o);
       let lift = 0;
       if (r && r.held) { const u = S.units[r.held], mini = u && HC.EQUIP[u.kind].reach && HC.EQUIP[u.kind].reach < 20; lift = (0.08 + (u ? u.armT || 0 : 0) * (HC.baseOf(r.held) === 'tractor' ? 2.6 : mini ? 1.5 : 2.3)) * MM; }
       else if (r && r.t) { const t = S.trailers.find((q) => q.id === r.t); lift = t ? (DECK_H[t.kind] || 0.6) * MM : 0; }
@@ -3036,8 +3075,14 @@
       o.visible = inView(U(p.x), U(p.y));
     }
   }
+  const _tip = new THREE.Vector3();
+  HC.forkTip = {}; // where the fork tines really are (world px), so a pallet is picked up and set down exactly under the drawn forks
   function syncAttachments(S) {
     for (const a of S.attachments || []) {
+      if (a.kind === 'forks' && attObjs[a.id] && attObjs[a.id].parent && attObjs[a.id].parent !== scene && a.on) {
+        const fo = attObjs[a.id]; fo.updateWorldMatrix(true, false); _tip.set((3.07 - PLATE[0]) * MM, 0, 0); fo.localToWorld(_tip);
+        HC.forkTip[a.on] = { x: _tip.x * TS, y: _tip.z * TS, ux: S.units[a.on] ? S.units[a.on].x : 0, uy: S.units[a.on] ? S.units[a.on].y : 0, ua: S.units[a.on] ? S.units[a.on].a : 0 };
+      } else if (a.kind === 'forks' && a.on) delete HC.forkTip[a.on];
       let o = attObjs[a.id];
       if (!o) {
         o = attObjs[a.id] = model(attGeo(a.kind)); scene.add(o);
@@ -3051,13 +3096,13 @@
       }
       if (host && (a.kind === 'forks' || a.kind === 'pusher') && host.userData.loaderArm && !host.userData.arms) { // clamp-on forks on the tractor's bucket
         if (o.parent !== host.userData.loaderArm) host.userData.loaderArm.add(o);
-        o.position.set((PLATE[0] + 0.62) * MM, (PLATE[1] - 0.05) * MM, 0); o.rotation.set(0, 0, 0);
+        o.position.set((PLATE[0] + 0.62) * MM, (PLATE[1] - 0.05) * MM, 0); o.rotation.set(0, 0, a.kind === 'forks' ? -host.userData.loaderArm.rotation.z : 0); // forks stay level as the loader lifts
         o.visible = !S.units[a.on].hidden;
         continue;
       }
       if (host && host.userData.arms) {
         if (o.parent !== host.userData.arms) host.userData.arms.add(o);
-        o.position.set(PLATE[0] * MM, PLATE[1] * MM, 0); o.rotation.set(0, 0, 0);
+        o.position.set(PLATE[0] * MM, PLATE[1] * MM, 0); o.rotation.set(0, 0, a.kind === 'forks' ? -host.userData.arms.rotation.z : 0); // self-leveling: forks stay flat at any height
         o.visible = !S.units[a.on].hidden;
       } else {
         if (o.parent !== scene) scene.add(o);
@@ -3922,9 +3967,17 @@
     const ty = HC.World.heightAt(tx * TS, tz * TS);
     const h = cam.dist * Math.cos(cam.pitch), sh = (S.shake || 0) * 0.015;
     camera.position.set(cam.tx - Math.cos(cam.yaw) * h + HC.rand(-sh, sh), ty + cam.dist * Math.sin(cam.pitch), cam.tz - Math.sin(cam.yaw) * h + HC.rand(-sh, sh));
+    { // hills: lift the camera over any ground between it and what it's looking at
+      let lift = 0;
+      for (let k = 0.25; k <= 1.001; k += 0.25) {
+        const x = HC.lerp(cam.tx, camera.position.x, k), z = HC.lerp(cam.tz, camera.position.z, k), y = HC.lerp(ty + 0.5, camera.position.y, k);
+        lift = Math.max(lift, HC.World.heightAt(x * TS, z * TS) + 0.9 - y);
+      }
+      if (lift > 0) camera.position.y += lift;
+    }
     camera.lookAt(cam.tx, ty + 0.5, cam.tz);
-    sun.position.set(cam.tx + 18, 40, cam.tz + 10);
-    sun.target.position.set(cam.tx, 0, cam.tz);
+    sun.position.set(cam.tx + 18, ty + 40, cam.tz + 10);
+    sun.target.position.set(cam.tx, ty, cam.tz);
   }
 
   let lastT = performance.now();

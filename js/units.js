@@ -186,7 +186,28 @@
     for (const t of lot.trees) if ((t.state === 'standing') && Math.abs(t.x - x) < 40 && Math.abs(t.y - y) < 40 && HC.dist(t.x, t.y, x, y) < t.trunkR + r * treeK) return true;
     for (const h of lot.houses) if (HC.circleRectHit(x, y, r * 0.8, h)) return true;
     for (const b of lot.boulders) if (HC.dist(b.x, b.y, x, y) < b.r + r * 0.7) return true;
+    if (treeK !== 0.35) for (const f of lot.fences) if (!f.broken && Math.abs(f.x - x) < 60 && Math.abs(f.y - y) < 60 && HC.circleRectHit(x, y, r * 0.7, f)) return true; // fences are solid to a trailer too
     return false;
+  }
+  // a trailer is checked along its whole length (tongue, axle and tail), not just at the axle
+  function trailerBlocked(S, t, x, y, a, treeK) {
+    const T0 = HC.TRAILERS[t.kind], r = T0.r, c = Math.cos(a), s = Math.sin(a), len = t.len || T0.len || 40;
+    for (const off of [0, len * 0.55, -r * 0.8]) if (blockedAt(S, x + c * off, y + s * off, off ? r * 0.8 : r, treeK)) return true;
+    return false;
+  }
+  // long vehicles: push the nose and tail off fences, walls and posts too (the round hitbox alone let bumpers poke through)
+  function bodyClear(u, S) {
+    const E = HC.EQUIP[u.kind]; if (!E || E.move === 'walk' || E.move === 'tow') return;
+    const half = E.move === 'car' ? u.r * 2.1 : u.r * 1.15; if (half <= u.r * 1.05 && E.move !== 'car') return;
+    const lot = S.lot, rr = u.r * 0.72, c = Math.cos(u.a), s = Math.sin(u.a);
+    for (const off of [half - rr, -(half - rr)]) {
+      const q = { x: u.x + c * off, y: u.y + s * off, r: rr }, qx = q.x, qy = q.y;
+      for (const f of lot.fences) if (!f.broken && Math.abs(f.x - q.x) < 60 && Math.abs(f.y - q.y) < 60) HC.pushOutRect(q, f);
+      for (const hs of lot.houses) HC.pushOutRect(q, hs);
+      for (const sh of lot.sheds) for (const p of shedPosts(sh)) if (Math.abs(p.x - q.x) < 50 && Math.abs(p.y - q.y) < 50) HC.pushOutCircle(q, p.x, p.y, 4);
+      const dx = q.x - qx, dy = q.y - qy;
+      if (dx || dy) { u.x += dx; u.y += dy; if (Math.sign(u.v || 0) === Math.sign(off)) u.v = (u.v || 0) * 0.2; } // the bumper hit: it stops, it doesn't drive through
+    }
   }
 
   function tow(u, S) {
@@ -319,6 +340,7 @@
     for (const f of lot.fences) if (!f.broken && near(f, 70)) HC.pushOutRect(u, f);
     for (const p of lot.poles) if (near(p)) HC.pushOutCircle(u, p.x, p.y, p.r);
     for (const sh of lot.sheds) for (const p of shedPosts(sh)) if (near(p)) HC.pushOutCircle(u, p.x, p.y, 4);
+    bodyClear(u, S);
     for (const k in S.units) {
       const o = S.units[k];
       if (o !== u && !o.hidden && !o.on && HC.EQUIP[k].move !== 'tow') HC.pushOutCircle(u, o.x, o.y, o.r);
@@ -647,7 +669,7 @@
         for (const o of towed) {
           // a house, boulder or the creek stops the rig; a tree only drags at the trailer and it scrapes past (no stop-start stutter)
           const tr = HC.TRAILERS[o.t.kind].r;
-          if (blockedAt(S, o.t.x, o.t.y, tr, -99) && !blockedAt(S, o.x, o.y, tr, -99)) {
+          if (trailerBlocked(S, o.t, o.t.x, o.t.y, o.t.a, -99) && !trailerBlocked(S, o.t, o.x, o.y, o.a, -99)) {
             u.x = px; u.y = py; u.v = 0;
             Object.assign(o.t, { x: o.x, y: o.y, a: o.a });
             HC.Game.hintOnce('The trailer is up against something solid. Back up and take a wider line.');

@@ -44,7 +44,14 @@
   const forksOn = (u, S) => (S.attachments || []).find((a) => a.on === u.kind && a.kind === 'forks');
   HC.forksOn = forksOn;
   const forkReach = (u) => (HC.baseOf(u.kind) === 'tractor' ? 42 : HC.EQUIP[u.kind].reach ? HC.EQUIP[u.kind].reach + 8 : 30); // mini 23, skid 30, big track loader 36
-  const front = (u) => ({ x: u.x + Math.cos(u.a) * forkReach(u), y: u.y + Math.sin(u.a) * forkReach(u) });
+  const front = (u) => { // the drawn tines when the renderer has placed them (within reason), else the nominal reach
+    const t = HC.forkTip && HC.forkTip[u.kind];
+    if (t && Math.hypot(t.x - t.ux, t.y - t.uy) < 70) { // carry the drawn offset along with the machine, in its own frame, so it is never stale
+      const dx = t.x - t.ux, dy = t.y - t.uy, da = u.a - t.ua, c = Math.cos(da), s = Math.sin(da);
+      return { x: u.x + dx * c - dy * s, y: u.y + dx * s + dy * c };
+    }
+    return { x: u.x + Math.cos(u.a) * forkReach(u), y: u.y + Math.sin(u.a) * forkReach(u) };
+  };
   const bedOf = (t) => ({ x: t.x - Math.cos(t.a) * 17, y: t.y - Math.sin(t.a) * 17 });
   const nameOf = (p) => `${HC.PALLETS[p.mat].name.toLowerCase()} pallet (${p.qty}/${HC.PALLETS[p.mat].per} ${HC.PALLETS[p.mat].unit})`;
 
