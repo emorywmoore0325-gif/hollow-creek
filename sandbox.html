@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dirt Sandbox</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+  :root { --ink: #1d1f1c; --paper: #f3eee2; --panel: rgba(24, 27, 22, .86); --line: rgba(255, 255, 255, .12); --muted: #c9c2ad; --accent: #f0a12a; --ok: #8fd17a; --cut: #e0614e; --fill: #5aa0e6; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #9fb6c8; color: #f3eee2; font: 500 14px/1.4 'Work Sans', system-ui, sans-serif; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  .panel { position: fixed; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; backdrop-filter: blur(4px); }
+  #info { left: 16px; top: 16px; min-width: 220px; max-width: calc(100vw - 32px); }
+  #info h1 { margin: 0 0 2px; font-size: 15px; letter-spacing: .02em; }
+  #info .sub { margin: 0 0 8px; color: var(--muted); font-size: 12px; }
+  .row { display: flex; justify-content: space-between; gap: 16px; font: 500 12px 'JetBrains Mono', monospace; }
+  .row b { color: #fff; font-weight: 700; }
+  .bar { height: 6px; background: rgba(255, 255, 255, .12); border-radius: 3px; margin: 3px 0 7px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--accent); width: 0; }
+  #keys { right: 16px; top: 16px; max-width: 280px; font-size: 12px; }
+  #keys h2 { margin: 0 0 6px; font-size: 13px; }
+  #keys dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; margin: 0; }
+  #keys dt { font: 700 11px 'JetBrains Mono', monospace; color: var(--accent); white-space: nowrap; }
+  #keys dd { margin: 0; color: #e8e2d2; }
+  #tabs { left: 50%; bottom: 16px; transform: translateX(-50%); display: flex; gap: 6px; padding: 6px; }
+  #tabs button, .btn { font: 600 13px 'Work Sans', sans-serif; color: var(--ink); background: var(--paper); border: 0; border-radius: 5px; padding: 7px 12px; cursor: pointer; }
+  #tabs button.on { background: var(--accent); }
+  #legend { left: 16px; bottom: 16px; font-size: 12px; display: none; }
+  #legend span { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin: 0 4px 0 10px; vertical-align: -1px; }
+  #legend span:first-child { margin-left: 0; }
+  #toast { left: 50%; top: 16px; transform: translateX(-50%); display: none; font-size: 13px; }
+  a { color: var(--accent); }
+  @media (max-width: 760px) { #keys { display: none; } #tabs { bottom: 10px; } }
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Dirt sandbox 3D view"></canvas>
+<div id="info" class="panel">
+  <h1>Dirt Sandbox</h1>
+  <p class="sub">A blank test site for excavation, dozing and grading. Nothing here touches your saved game. <a href="index.html">Back to the game</a></p>
+  <div class="row"><span>Machine</span><b id="i-machine">Excavator</b></div>
+  <div class="row"><span>Bucket</span><b id="i-bucket">0.00 / 1.10 m³</b></div><div class="bar"><i id="b-bucket"></i></div>
+  <div class="row"><span>Truck bed</span><b id="i-truck">0.0 / 10.0 m³</b></div><div class="bar"><i id="b-truck"></i></div>
+  <div class="row"><span>Dozer blade</span><b id="i-blade">0.00 m³</b></div>
+  <div class="row"><span>Dug (bank)</span><b id="i-dug">0.0 m³</b></div>
+  <div class="row"><span>Pad on grade</span><b id="i-grade">0%</b></div><div class="bar"><i id="b-grade" style="background: var(--ok)"></i></div>
+  <div class="row"><span>Cut left · fill left</span><b id="i-cf">0 · 0 m³</b></div>
+</div>
+<div id="keys" class="panel">
+  <h2>Controls</h2>
+  <dl>
+    <dt>1 · 2 · 3</dt><dd>Excavator · dozer · dump truck</dd>
+    <dt>W A S D</dt><dd>Drive (tracks / wheels)</dd>
+    <dt>Q · E</dt><dd>Excavator: swing the house</dd>
+    <dt>I · K</dt><dd>Excavator: boom up · down</dd>
+    <dt>J · L</dt><dd>Excavator: stick out · in</dd>
+    <dt>U · O</dt><dd>Excavator: curl bucket · dump</dd>
+    <dt>R · F</dt><dd>Dozer: blade up · down</dd>
+    <dt>X</dt><dd>Truck: raise / lower the bed</dd>
+    <dt>G</dt><dd>Grade view: cut (red) · fill (blue) · on grade (green)</dd>
+    <dt>Right-drag · wheel</dt><dd>Orbit · zoom</dd>
+    <dt>N</dt><dd>New site</dd>
+  </dl>
+</div>
+<div id="tabs" class="panel"><button data-m="0" class="on">1 Excavator</button><button data-m="1">2 Dozer</button><button data-m="2">3 Dump truck</button><button id="b-grade-view">G Grade view</button></div>
+<div id="legend" class="panel"><span style="background: var(--cut)"></span>Cut <span style="background: var(--fill)"></span>Fill <span style="background: var(--ok)"></span>On grade (±5 cm) · pad target <b id="i-target">0.00 m</b></div>
+<div id="toast" class="panel"></div>
+<script src="lib/three.min.js"></script>
+<script src="sandbox/dirt.js"></script>
+</body>
+</html>

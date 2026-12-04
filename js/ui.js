@@ -35,7 +35,7 @@
         <div class="btn-row">
           ${has ? `<button class="btn primary" id="b-continue">Continue ${esc((HC.Save.info(HC.Save.slot) || {}).label || 'slot ' + HC.Save.slot)}</button>` : ''}
           <button class="btn ${has ? '' : 'primary'}" id="b-new">Start a new company${has ? '' : ` in slot ${HC.Save.slot}`}</button>
-          <div class="btn-row" style="margin-top:6px"><button class="btn sm" id="b-export">Copy save code</button><button class="btn sm" id="b-import">Paste save code</button></div>
+          <div class="btn-row" style="margin-top:6px"><button class="btn sm" id="b-export">Copy save code</button><button class="btn sm" id="b-import">Paste save code</button><a class="btn sm" href="sandbox.html" title="A blank test site for excavation and dirt physics">Dirt sandbox (test)</a></div>
         </div>
         <div id="confirm-new" class="confirm" hidden>
           <p id="confirm-msg">Starting over erases your saved company.</p>

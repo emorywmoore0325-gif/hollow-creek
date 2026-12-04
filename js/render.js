@@ -4045,37 +4045,46 @@
     };
     grassMesh = new THREE.InstancedMesh(grassGeo(), m, GRASS_MAX);
     grassMesh.frustumCulled = false; grassMesh.receiveShadow = true; grassMesh.count = 0;
+    grassMesh.setColorAt(0, grassWhite); // per-blade tint: the grass the job wants cut glows a warm yellow-green
     scene.add(grassMesh);
   }
   const grassMat4 = new THREE.Matrix4(), grassQ = new THREE.Quaternion(), grassP = new THREE.Vector3(), grassS = new THREE.Vector3(), grassUp = new THREE.Vector3(0, 1, 0);
-  let mowMesh = null, mowT = 0;
+  let mowMesh = null, mowT = 0, mowRect = null, mowSig = '';
+  const grassWhite = new THREE.Color(1, 1, 1), grassHi = new THREE.Color(1.55, 1.35, 0.45);
   function syncMowMarks(S, dt) {
     mowT -= dt;
     const job = S.job && !S.preview && S.stage === 'onsite' ? S.job : null;
     const mows = job && ['sod_planting', 'bush_hog', 'mulching', 'lawn_mowing', 'fence_line'].includes(job.type);
     if (!mowMesh) {
-      const g = new THREE.PlaneGeometry(0.94, 0.94); g.rotateX(-Math.PI / 2);
-      mowMesh = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ color: '#ffd84a', transparent: true, opacity: 0.3, depthWrite: false }), 1600);
+      const g = new THREE.PlaneGeometry(1 / 3, 1 / 3); g.rotateX(-Math.PI / 2); // one patch per uncut ninth of a tile, edge to edge
+      mowMesh = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ color: '#ffd84a', transparent: true, opacity: 0.3, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), 14400);
       mowMesh.frustumCulled = false; mowMesh.renderOrder = 3; mowMesh.count = 0; scene.add(mowMesh);
     }
-    mowMesh.material.opacity = 0.2 + Math.sin(performance.now() / 380) * 0.08;
-    if (!mows) { mowMesh.count = 0; return; }
+    mowMesh.material.opacity = 0.42 + Math.sin(performance.now() / 380) * 0.12; // a clear, gently pulsing yellow wash on what's still to cut
+    if (!mows) { mowMesh.count = 0; if (mowRect) { mowRect = null; mowSig = ''; grassVer++; } return; }
     if (mowT > 0) return;
-    mowT = 0.4;
+    mowT = 0.12; // quick refresh: the wash disappears right behind the deck
     const W = S.lot, p = world.parcels.find((q) => q.id === job.parcel), r = job.type === 'sod_planting' || job.type === 'lawn_mowing' ? p : (W.zone || p);
     if (!r) { mowMesh.count = 0; return; }
-    let n = 0;
+    { const sig = `${r.x},${r.y},${r.w},${r.h}`; if (sig !== mowSig) { mowSig = sig; mowRect = { x0: Math.floor(r.x / TS), x1: Math.ceil((r.x + r.w) / TS), y0: Math.floor(r.y / TS), y1: Math.ceil((r.y + r.h) / TS) }; grassVer++; } }
+    let n = 0; const cut = W.cut, MAX = 14400;
     const x0 = Math.floor(r.x / TS), x1 = Math.ceil((r.x + r.w) / TS), y0 = Math.floor(r.y / TS), y1 = Math.ceil((r.y + r.h) / TS);
-    for (let y = y0; y < y1 && n < 1600; y++) for (let x = x0; x < x1 && n < 1600; x++) {
-      if (W.tiles[y * W.w + x] !== T.TALL) continue;
-      const cx = x * TS + 16, cy = y * TS + 16;
-      _dummy.position.set(U(cx), gh(cx, cy) + 0.24, U(cy)); _dummy.rotation.set(0, 0, 0); _dummy.scale.set(1, 1, 1); _dummy.updateMatrix();
-      mowMesh.setMatrixAt(n++, _dummy.matrix);
+    for (let y = y0; y < y1 && n < MAX; y++) for (let x = x0; x < x1 && n < MAX; x++) {
+      const idx = y * W.w + x;
+      if (W.tiles[idx] !== T.TALL) continue;
+      const m = cut ? cut.get(idx) || 0 : 0;
+      for (let sI = 0; sI < 9 && n < MAX; sI++) {
+        if (m & (1 << sI)) continue; // that ninth is already cut
+        const cx = (x + ((sI % 3) + 0.5) / 3) * TS, cy = (y + (Math.floor(sI / 3) + 0.5) / 3) * TS;
+        _dummy.position.set(U(cx), gh(cx, cy) + 0.08, U(cy)); _dummy.rotation.set(0, 0, 0); _dummy.scale.set(1, 1, 1); _dummy.updateMatrix();
+        mowMesh.setMatrixAt(n++, _dummy.matrix);
+      }
     }
     mowMesh.count = n; mowMesh.instanceMatrix.needsUpdate = true;
   }
   function syncGrass(S, dt) {
-    if (curQ === 'low' || seaNow === 'winter') { if (grassMesh) grassMesh.visible = false; return; } // tall grass is flattened under the snow
+    if (seaNow === 'winter') { if (grassMesh) grassMesh.visible = false; return; } // tall grass is flattened under the snow
+    const lowQ = curQ === 'low', RX = lowQ ? 24 : 42, RZ0 = lowQ ? 26 : 44, RZ1 = lowQ ? 20 : 34, CAP = lowQ ? 6000 : GRASS_MAX; // on low graphics: the same 3D grass, just a smaller patch around you
     if (!grassMesh) makeGrass();
     grassMesh.visible = true;
     grassUni.uTime.value += dt;
@@ -4085,28 +4094,30 @@
     if (!moved && (grassVer === grassBuilt || grassT > 0)) return;
     grassAt = { x: cx, z: cz }; grassBuilt = grassVer; grassT = moved ? 0.15 : 0.45;
     const W = world, cut = W.cut, list = [];
-    for (let ty = Math.max(0, cz - 44); ty < Math.min(W.h, cz + 34); ty++) for (let tx = Math.max(0, cx - 42); tx < Math.min(W.w, cx + 42); tx++) {
+    for (let ty = Math.max(0, cz - RZ0); ty < Math.min(W.h, cz + RZ1); ty++) for (let tx = Math.max(0, cx - RX); tx < Math.min(W.w, cx + RX); tx++) {
       const idx = ty * W.w + tx;
       if (W.tiles[idx] === HC.T.TALL) list.push([(tx - cx) * (tx - cx) + (ty - cz) * (ty - cz), tx, ty, idx]);
     }
     list.sort((a, b) => a[0] - b[0]); // nearest first, so the cap trims the far edge
     let n = 0; grassIdx = new Map();
     for (const [, tx, ty, idx] of list) {
-      if (n >= GRASS_MAX) break;
+      if (n >= CAP) break;
       {
         const m = cut ? cut.get(idx) || 0 : 0;
-        for (let s = 0; s < 9 && n < GRASS_MAX; s++) {
+        for (let s = 0; s < 9 && n < CAP; s++) {
           if (m & (1 << s)) continue;
           const h = ((idx * 9 + s) * 2654435761) >>> 0, fx = tx + ((s % 3) + 0.5) / 3 + ((h & 255) / 255 - 0.5) * 0.12, fz = ty + (Math.floor(s / 3) + 0.5) / 3 + (((h >> 8) & 255) / 255 - 0.5) * 0.12;
           grassP.set(fx, gh(fx * TS, fz * TS), fz);
           grassQ.setFromAxisAngle(grassUp, ((h >> 16) & 255) / 40);
           const sc = 0.8 + ((h >> 24) & 255) / 600; grassS.set(sc, sc * (0.85 + (h & 63) / 200), sc);
+          const hi = mowRect && tx >= mowRect.x0 && tx < mowRect.x1 && ty >= mowRect.y0 && ty < mowRect.y1;
+          grassMesh.setColorAt(n, hi ? grassHi : grassWhite);
           grassIdx.set(idx * 9 + s, n); grassMesh.setMatrixAt(n++, grassMat4.compose(grassP, grassQ, grassS));
         }
       }
     }
     grassMesh.count = n;
-    grassMesh.instanceMatrix.needsUpdate = true;
+    grassMesh.instanceMatrix.needsUpdate = true; if (grassMesh.instanceColor) grassMesh.instanceColor.needsUpdate = true;
   }
   const grassDirty = () => { grassVer++; };
   // the deck just cut these blades: flatten them this frame instead of waiting for the next grass rebuild

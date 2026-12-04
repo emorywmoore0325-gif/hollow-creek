@@ -406,7 +406,7 @@
   const edgeZone = (lot) => ({ x: TS * 1.5, y: TS * 1.5, w: lot.pw - TS * 3, h: TS * 3.2 }); // the strip along the back line
   const dropZone = (lot) => ({ x: lot.drive.x + lot.drive.w + TS * 0.5, y: lot.roadY - TS * 7, w: TS * 4, h: TS * 3.5 }); // beside the drive
   Object.assign(G.ESTIMATE, {
-    lawn_mowing(tier) { return { pay: 190 + tier * 110, par: 35 + tier * 15, summary: 'An overgrown lawn to mow, front and back' }; },
+    lawn_mowing(tier) { return { pay: 240 + tier * 135, par: 60 + tier * 25, summary: 'An overgrown lawn to mow, front and back' }; }, // a fair day's pay for a big lawn, and time to do it right
     hazard_tree(tier) {
       const count = 1 + (tier > 1 ? 1 : 0) + (HC.chance(0.35) ? 1 : 0);
       return { count, pay: 520 * count + 180 + tier * 120, par: 40 * count + 40, summary: `${count} dead hazard tree${count > 1 ? 's' : ''} leaning toward the house` };
