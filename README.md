@@ -77,6 +77,11 @@ pick up the saw. Buying a new saw trades in the old one for 40% of its price.
 **Mowing.** Each 3 m tile of tall grass is a 3 × 3 grid of 1 m patches, drawn as real 3D grass near the camera. A
 deck cuts the patches it passes over, so a 48" deck takes about three passes down a strip and the 96" wide-area
 mower one. Thick grass slows the mower; clippings blow out the side chute.
+The cut happens right under the deck you see on the model. Lawns are priced by size, the way real mowing outfits bid: a
+starter job is a front yard, estate and commercial clients want the whole lot. The board shows the area; pay is
+$1.50 a square metre times the tier's rate, and the time allowed is what the 48" starter needs (about 1.5 m² a
+second), so a bigger mower beats the clock and earns the speed bonus. On a mowing job the clock runs at mowing pace instead of a
+game minute a second, so an overgrown 1,000 m² lawn reads as about an hour on the clock, as it would really take.
 
 ## Seasons, night and the long haul
 

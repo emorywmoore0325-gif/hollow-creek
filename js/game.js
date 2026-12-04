@@ -27,7 +27,24 @@
     job.pay = Math.round((job.pay * tr.payMul * 1.15) / 10) * 10; // customers pay 15% more
     job.par = Math.round(job.par * 1.5); // and allow half again as long
     job.needs = HC.JOBS[type].needs;
+    if (type === 'lawn_mowing') sizeLawn(job, tr);
     return job;
+  }
+
+  // A lawn is priced by its area, the way a mowing outfit bids: count the tall grass on the lot and allow the time the
+  // starter 48" zero-turn takes to stripe it (measured: about 1.5 m2 a second in long grass with the turns, the trim
+  // around trees and the odd missed patch, plus a minute to unload), so the bigger mowers beat the clock and earn the
+  // speed bonus. $1.50 a square metre before the tier's rate pays about what tree work does per minute.
+  const LAWN_CLOCK = 0.08; // a real second of mowing is about five game seconds: 1,000 m2 of long grass is about an hour
+  function sizeLawn(job, tr) {
+    const lot = HC.Lot.generate(job); let tall = 0;
+    for (let i = 0; i < lot.tiles.length; i++) if (lot.tiles[i] === HC.T.TALL) tall++;
+    const m2 = tall * 9;
+    job.area = m2;
+    job.clock = LAWN_CLOCK; // on site the clock runs at mowing pace, see update()
+    job.par = Math.max(10, Math.round((m2 / 1.4 + 75) * LAWN_CLOCK)); // in game minutes: (m2 / 1.4 + 75) real seconds of mowing
+    job.pay = Math.round((Math.max(300, m2 * 1.5) * tr.payMul * 1.15) / 10) * 10;
+    job.summary = `${job.summary} (about ${Math.round(m2 / 10) * 10} m², ${(m2 / 4047).toFixed(2)} acre)`;
   }
 
   const ESTIMATE = {
@@ -1079,8 +1096,11 @@
   function update(dt) {
     const S = HC.session;
     if (!S || S.paused) return;
-    S.time += dt;
-    if (S.stage === 'onsite') S.workMins += dt;
+    // one real second is a game minute, except on a job with a work-pace clock: a mower drives at a real mower's speed,
+    // so the clock there runs nearer real time and a lawn reads as the hour it would really take, not half a day
+    const pace = S.stage === 'onsite' && S.job && S.job.clock || 1;
+    S.time += dt * pace;
+    if (S.stage === 'onsite') S.workMins += dt * pace;
     HC.company.minute = S.time;
     if (S.time >= DAY_END) return endOfDay(S);
     for (const k in S.units) if (!S.units[k].hidden && !(HC.Net && HC.Net.drive(k, S.units[k], dt, S))) HC.Units.update(S.units[k], dt, S, k === S.active); // co-op guests drive their own machines

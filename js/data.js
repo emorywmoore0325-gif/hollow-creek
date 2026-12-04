@@ -13,7 +13,7 @@ HC.TREES = {
 };
 
 // Game version: co-op players must match (bump whenever the game changes)
-HC.VERSION = '2026.12.04-3';
+HC.VERSION = '2026.12.04-4';
 HC.MAP_VER = 4; // bump whenever the world layout changes (saves then park everything back at the yard)
 
 // Equipment. key = number key. fuel in units, use per second.
@@ -517,9 +517,12 @@ Object.assign(HC.EQUIP, {
 HC.KIND_ALIAS.mower = ['mower', 'mowerZT', 'mowerSO', 'mowerWA'];
 Object.assign(HC.BLURB, { mower: 'Starter 48" zero-turn for lawns and tall grass.', mowerZT: 'Orange commercial 61" zero-turn: faster, wider cut.',
   mowerSO: 'Nimble 52" stand-on mower.', mowerWA: '96" out-front rotary mower for big lawns and fields.' });
-for (const k of ['mowerZT', 'mowerSO']) HC.EQUIP[k].ext = [HC.EQUIP[k].deck * 0.9 + 0.3, 1.0];
-HC.EQUIP.mowerWA.ext = [2.0, 1.55];
-HC.EQUIP.mower.ext = [1.0, 0.9];
+// front and rear reach (m) measured off the models: deck nose or front casters ahead, engine or platform behind
+Object.assign(HC.EQUIP.mowerZT, { ext: [1.15, 1.07] }); Object.assign(HC.EQUIP.mowerSO, { ext: [1.0, 1.03] });
+HC.EQUIP.mowerWA.ext = [1.95, 1.55];
+HC.EQUIP.mower.ext = [1.05, 0.85];
+// where the middle of each deck sits ahead of the machine's centre, in metres, measured off the 3D models
+for (const [k, d] of [['mower', 0.68], ['mowerZT', 0.62], ['mowerSO', 0.58], ['mowerWA', 1.28]]) HC.EQUIP[k].deckAt = d;
 
 HC.BLURB.miniskid = 'Stand-on mini track loader with a grapple: carries 3. Small, nimble and cheap.';
 
@@ -662,7 +665,7 @@ for (const c of Object.values(HC.CHAINSAWS)) if (c.price) c.price = Math.round(c
 
 // ================= more kinds of work =================
 Object.assign(HC.JOBS, {
-  lawn_mowing: { name: 'Lawn Mowing', color: '#5aa83f', needs: ['mower'], disposal: 'place', blurb: 'An overgrown lawn, front and back. Mow it all.' },
+  lawn_mowing: { name: 'Lawn Mowing', color: '#5aa83f', needs: ['mower'], disposal: 'place', blurb: 'An overgrown lawn, priced by its size. Mow it all. On site the clock runs at mowing pace.' },
   hazard_tree: { name: 'Hazard Tree', color: '#b0452a', needs: ['saw'], disposal: 'haul', blurb: 'Dead trees leaning toward the house. Drop them safely (a bucket truck helps) and haul the wood away.' },
   firewood_delivery: { name: 'Firewood Delivery', color: '#a8743c', needs: ['fwproc'], disposal: 'place', blurb: 'Bring split firewood from your Firewood Yard and dump it in the marked spot beside the drive.' },
   mulch_delivery: { name: 'Mulch Delivery', color: '#5b3b24', needs: ['skid'], disposal: 'place', blurb: 'Bring mulch (bought at the landscape supply or ground yourself) and dump it in the marked spot.' },

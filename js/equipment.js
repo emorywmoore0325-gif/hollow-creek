@@ -921,12 +921,12 @@
   // the mower deck sweeps the whole strip it passed over since the last frame (no uncut stripes at speed or on a laggy frame),
   // in 1/3-tile patches; a tile turns to mowed lawn once 8 of its 9 patches are cut, and the 3D blades drop the moment they're hit
   function mowDeck(u, S, deckM) {
-    const W = S.lot, c = Math.cos(u.a), sn = Math.sin(u.a), half = (deckM * PXM) / 2, ahead = u.r * 0.55;
+    const W = S.lot, c = Math.cos(u.a), sn = Math.sin(u.a), half = (deckM * PXM) / 2, ahead = ((HC.EQUIP[u.kind] || HC.EQUIP[HC.baseOf(u.kind)]).deckAt ?? 0.62) * PXM; // the blades sit under the deck the model shows
     const cx = u.x + c * ahead, cy = u.y + sn * ahead;
     W.cut = W.cut || new Map();
     let cutNow = 0, tall = false;
     const last = u.mowAt && HC.dist(u.mowAt.x, u.mowAt.y, cx, cy) < 40 ? u.mowAt : { x: cx, y: cy, a: u.a };
-    const dist = HC.dist(last.x, last.y, cx, cy), steps = Math.max(1, Math.ceil(dist / 3)), dA = HC.angDiff(u.a, last.a);
+    const dist = HC.dist(last.x, last.y, cx, cy), steps = Math.max(1, Math.ceil(dist / 3)), dA = HC.angDiff(last.a, u.a); // sweep from last frame's heading to this one
     const hitMask = new Map();
     for (let k = 1; k <= steps; k++) {
       const f = k / steps, px = last.x + (cx - last.x) * f, py = last.y + (cy - last.y) * f, a = last.a + dA * f, ca = Math.cos(a), sa = Math.sin(a);
@@ -936,7 +936,10 @@
         if (t === T.GRASS || t === T.LEAVES) { HC.Game.setTile(tx, ty, T.MOWED); if (t === T.LEAVES && Math.random() < 0.05) HC.Game.dust(x, y, HC.pick(['#c8642a', '#e0a030', '#a8442a']), 2, 60); continue; } // a mulching deck eats leaves
         if (t !== T.TALL) continue;
         tall = true;
-        const idx = ty * W.w + tx, bit = 1 << (Math.min(2, Math.floor((y - ty * TS) / (TS / 3))) * 3 + Math.min(2, Math.floor((x - tx * TS) / (TS / 3))));
+        const col = Math.min(2, Math.floor((x - tx * TS) / (TS / 3))), row = Math.min(2, Math.floor((y - ty * TS) / (TS / 3)));
+        const pcx = tx * TS + (col + 0.5) * (TS / 3), pcy = ty * TS + (row + 0.5) * (TS / 3);
+        if (Math.abs(-(pcx - px) * sa + (pcy - py) * ca) > half) continue; // the blades have to pass over the middle of a patch to cut it, so the strip is as wide as the deck
+        const idx = ty * W.w + tx, bit = 1 << (row * 3 + col);
         hitMask.set(idx, (hitMask.get(idx) || 0) | bit);
       }
     }

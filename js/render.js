@@ -875,7 +875,7 @@
   const RAMP = { equip: { x: -2.6, y: 0.35, len: 1.8 }, lowboy: { x: -1.6, y: 1.0, len: 2.5 }, deckover: { x: -2.8, y: 0.95, len: 2.6 },
     gndump: { x: -1.68, y: 1.05, len: 2.4, slide: true }, gnflat: { x: -4.9, y: 0.78, len: 2.1, slide: true } }; // slide: the ramps slide out from under the deck
   const DECK_H = { equip: 0.6, lowboy: 0.56, deckover: 0.98, gndump: 1.1, gnflat: 0.98 };
-  const SEATS = { grinderXL: [-1.45, 0, 0], miniex: [0.3, 0.8, 0.39], dozerS: [-0.5, 1.45, 0], dozerL: [-0.65, 1.95, 0], harvester: [1.35, 1.95, 0], forwarder: [2.5, 1.8, 0], skid: [0.05, 0.95, 0], mower: [-0.25, 0.75, 0], mowerZT: [-0.25, 0.92, 0], mowerSO: [-0.85, 0.25, 0], mowerWA: [-0.28, 0.98, 0], excavator: [0.55, 1.92, 0.7], fmulcher: [0.4, 1.95, 0], grinder: [-1.35, 0, 0], loader: [-0.45, 1.85, 0], trackloader: [-0.65, 2.4, 0], skidder: [0.8, 1.7, 0], tractor: [-0.65, 1.6, 0] };
+  const SEATS = { grinderXL: [-1.45, 0, 0], miniex: [0.3, 0.8, 0.39], dozerS: [-0.5, 1.45, 0], dozerL: [-0.65, 1.95, 0], harvester: [1.35, 1.95, 0], forwarder: [2.5, 1.8, 0], skid: [0.05, 0.95, 0], mower: [-0.25, 0.75, 0], mowerZT: [-0.25, 0.92, 0], mowerSO: [-0.84, 0.25, 0], mowerWA: [-0.28, 0.98, 0], excavator: [0.55, 1.92, 0.7], fmulcher: [0.4, 1.95, 0], grinder: [-1.35, 0, 0], loader: [-0.45, 1.85, 0], trackloader: [-0.65, 2.4, 0], skidder: [0.8, 1.7, 0], tractor: [-0.65, 1.6, 0] };
 
   function skidBase() {
     const p = [...trackM(2.0, 0.69, 0.5, 0.32), ...trackM(2.0, -0.69, 0.5, 0.32),
@@ -1401,21 +1401,21 @@
       Pm('box', b, [0.5, 0.2, -1.0], [0.48, 0.05, 0.34], [0.2, 0, 0])); // discharge chute
     return build(p);
   }
-  function standOnMower() { // 52" stand-on: compact chassis, control tower with twin levers, padded thigh rest, platform
+  function standOnMower() { // 52" stand-on, about 1.8 m long like the real ones: compact chassis, control tower with twin levers, padded thigh rest, platform
     const c = '#c8322a', cd = '#962219', b = '#1c1d1f', g2 = '#3a3d41', X = Math.PI / 2, dk = 1.32;
     const p = [...wheelM(-0.4, 0.33, 0.56, 0.33, 0.28, '#cfd2d6'), ...wheelM(-0.4, 0.33, -0.56, 0.33, 0.28, '#cfd2d6')];
     for (const s of [1, -1]) p.push(Pm('hshell', c, [-0.4, 0.35, s * 0.56], [0.78, 0.78, 0.34]), Pm('box', c, [-0.2, 0.72, s * 0.42], [0.55, 0.22, 0.2]),
-      ...wheelM(0.85, 0.13, s * 0.55, 0.13, 0.1, '#cfd2d6'), Pm('box', c, [0.85, 0.3, s * 0.55], [0.07, 0.22, 0.1]),
+      ...wheelM(0.76, 0.13, s * 0.55, 0.13, 0.1, '#cfd2d6'), Pm('box', c, [0.76, 0.3, s * 0.55], [0.07, 0.22, 0.1]),
       Pm('box', b, [-0.7, 1.32, s * 0.2], [0.05, 0.24, 0.05], [0, 0, 0.3]), Pm('sph', '#2b2d30', [-0.74, 1.45, s * 0.2], [0.07, 0.07, 0.07]));
-    p.push(Pm('box', c, [0.15, 0.48, 0], [1.2, 0.16, 0.62]), Pm('box', c, [-0.3, 0.68, 0], [0.62, 0.32, 0.66]), Pm('box', b, [-0.38, 0.92, 0], [0.48, 0.2, 0.5]),
+    p.push(Pm('box', c, [0.1, 0.48, 0], [1.1, 0.16, 0.62]), Pm('box', c, [-0.3, 0.68, 0], [0.62, 0.32, 0.66]), Pm('box', b, [-0.38, 0.92, 0], [0.48, 0.2, 0.5]),
       Pm('cyl', g2, [-0.3, 1.05, 0.15], [0.16, 0.1, 0.16]),
       Pm('box', cd, [-0.64, 0.98, 0], [0.12, 0.6, 0.6]), Pm('box', b, [-0.7, 1.18, 0], [0.1, 0.18, 0.52]), // control tower + thigh pad
       Pm('box', '#2b2d30', [-0.62, 1.31, 0], [0.16, 0.04, 0.5]),
-      Pm('box', b, [-0.98, 0.22, 0], [0.42, 0.05, 0.6]), Pm('box', g2, [-0.98, 0.25, 0], [0.38, 0.01, 0.54]), // platform
-      Pm('box', c, [0.66, 0.24, 0], [0.7, 0.14, dk]), Pm('box', cd, [0.66, 0.32, 0], [0.64, 0.03, dk - 0.06]),
-      ...[1, -1].map((s) => Pm('cyl', c, [0.74, 0.24, s * dk * 0.26], [0.66, 0.14, 0.66])),
-      ...[-1, 0, 1].map((k) => Pm('cyl', cd, [0.66, 0.35, k * dk * 0.32], [0.2, 0.05, 0.2])),
-      Pm('box', b, [0.6, 0.22, -(dk / 2 + 0.16)], [0.42, 0.06, 0.32], [0.22, 0, 0]));
+      Pm('box', b, [-0.85, 0.22, 0], [0.34, 0.05, 0.6]), Pm('box', g2, [-0.85, 0.25, 0], [0.3, 0.01, 0.54]), // platform
+      Pm('box', c, [0.56, 0.24, 0], [0.7, 0.14, dk]), Pm('box', cd, [0.56, 0.32, 0], [0.64, 0.03, dk - 0.06]),
+      ...[1, -1].map((s) => Pm('cyl', c, [0.64, 0.24, s * dk * 0.26], [0.66, 0.14, 0.66])),
+      ...[-1, 0, 1].map((k) => Pm('cyl', cd, [0.56, 0.35, k * dk * 0.32], [0.2, 0.05, 0.2])),
+      Pm('box', b, [0.5, 0.22, -(dk / 2 + 0.16)], [0.42, 0.06, 0.32], [0.22, 0, 0]));
     return build(p);
   }
   function wideMower() { // out-front rotary mower after the reference: big front drive wheels, small rear steer wheels,
