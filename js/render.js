@@ -1116,7 +1116,40 @@
     return grp;
   }
   function fenderM(x, y, z, len) { return Pm('box', COL.frame, [x, y, z], [len, 0.06, 0.32]); }
+  // a cylinder from a to b (metres, in the model's x-y plane at depth z)
+  const tubeM = (col, a, b, z, r) => { const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy); return Pm('cyl', col, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, z], [r * 2, L, r * 2], [0, 0, Math.atan2(dy, dx) - Math.PI / 2]); };
   const TRAILER_GEO = {
+    // towable leaf vacuum: a single-axle frame carrying a small industrial engine driving a steel impeller housing; the 10"
+    // intake hose hangs on a rack at the back, and the discharge chute climbs up and forward to blow into the truck box
+    leafvac: () => {
+      const red = '#b8332a', dk = HC.shade('#b8332a', -0.25), L = HC.TRAILERS.leafvac.len / 32 * 3, X = Math.PI / 2;
+      const p = [Pm('box', COL.frame, [0.2, 0.55, 0], [2.7, 0.14, 0.95]), ...couplerM(HC.TRAILERS.leafvac.len, 0.55, 0.5),
+        ...wheelM(-0.2, 0.33, 0.78, 0.33, 0.2), ...wheelM(-0.2, 0.33, -0.78, 0.33, 0.2), fenderM(-0.2, 0.74, 0.78, 0.85), fenderM(-0.2, 0.74, -0.78, 0.85),
+        Pm('box', COL.frame, [0.2, 0.66, 0], [2.6, 0.06, 1.25]), // deck plate
+        // engine: shrouded, with a louvred side, a fuel tank and a muffler
+        Pm('box', red, [0.95, 1.08, 0], [0.95, 0.78, 1.0]), Pm('box', dk, [0.95, 1.49, 0], [0.9, 0.05, 0.94]),
+        ...[0, 1, 2, 3].map((i) => Pm('box', '#1d1e20', [0.75 + i * 0.13, 1.08, 0.505], [0.07, 0.42, 0.01])),
+        Pm('box', '#2b2c2e', [1.5, 0.9, 0], [0.18, 0.4, 0.7]), Pm('cyl', '#9aa0a6', [0.75, 1.62, -0.3], [0.1, 0.32, 0.1]), Pm('cyl', '#3a3b3d', [0.75, 1.82, -0.3], [0.06, 0.12, 0.06]),
+        Pm('box', '#f2c200', [1.15, 1.2, 0.506], [0.24, 0.1, 0.005]), // a yellow caution decal
+        // impeller housing (axis across the trailer) on its stand
+        Pm('cyl', red, [-0.35, 1.08, 0], [1.08, 0.5, 1.08], [X, 0, 0]), Pm('cyl', dk, [-0.35, 1.08, 0.255], [0.7, 0.02, 0.7], [X, 0, 0]), Pm('cyl', dk, [-0.35, 1.08, -0.255], [0.7, 0.02, 0.7], [X, 0, 0]),
+        Pm('box', COL.frame, [-0.35, 0.62, 0], [0.7, 0.1, 0.5]),
+        // intake port facing back, and the hose rack
+        tubeM(red, [-0.85, 0.98], [-1.15, 0.98], 0, 0.15), Pm('cyl', '#222', [-1.17, 0.98, 0], [0.32, 0.04, 0.32], [0, 0, X]),
+        Pm('box', COL.frame, [-1.25, 1.0, 0.45], [0.06, 0.9, 0.06]), Pm('box', COL.frame, [-1.25, 1.0, -0.45], [0.06, 0.9, 0.06]), Pm('box', COL.frame, [-1.25, 1.45, 0], [0.06, 0.06, 0.96]),
+        // the discharge chute: straight up from the housing, then a long reach forward over the tongue to the truck's box
+        tubeM(red, [-0.35, 1.6], [-0.35, 2.55], 0, 0.15), Pm('sph', red, [-0.35, 2.58, 0], [0.31, 0.31, 0.31]),
+        tubeM(red, [-0.35, 2.58], [L + 0.55, 3.08], 0, 0.14), Pm('sph', red, [L + 0.58, 3.08, 0], [0.29, 0.29, 0.29]), tubeM(red, [L + 0.6, 3.08], [L + 0.9, 2.8], 0, 0.14), // reaches past the hitch and turns down over the tailgate
+        Pm('box', dk, [L + 0.97, 2.7, 0], [0.34, 0.06, 0.4], [0, 0, -0.9]), // the deflector hood
+        tubeM(COL.frame, [0.95, 1.5], [1.2, 2.83], 0, 0.035), // chute brace
+        ...[1, -1].map((s) => Pm('box', '#c22', [-1.2, 0.68, s * 0.55], [0.04, 0.08, 0.12]))];
+      return build(p);
+    },
+    // the hose coiled on its rack (hidden while someone has it out)
+    leafvacCoil: () => {
+      const p = []; for (let i = 0; i < 7; i++) { const a = (i / 7) * Math.PI * 2; p.push(Pm('cyl', '#1b1c1d', [-1.32, 1.05 + Math.sin(a) * 0.3, Math.cos(a) * 0.3], [0.24, 0.3, 0.24], [a, 0, 0])); }
+      return build(p);
+    },
     dump: () => build(TRAILER_GEO.dumpParts()),
     dumpParts: () => { // 14 ft low-profile dump trailer; parts tagged .box tip up on the rear hinge
       const p = [Pm('box', COL.frame, [0, 0.62, 0], [4.4, 0.18, 1.0]),
@@ -2458,7 +2491,11 @@
     const pg = new THREE.BufferGeometry();
     pg.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(400 * 3), 3));
     pg.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(400 * 3), 3));
-    points = new THREE.Points(pg, new THREE.PointsMaterial({ size: 0.16, vertexColors: true }));
+    // a soft, slightly ragged flake instead of a hard square, so dust, chips and leaves read as bits of stuff
+    const fc = document.createElement('canvas'); fc.width = fc.height = 32; const fx = fc.getContext('2d');
+    const fg = fx.createRadialGradient(16, 16, 2, 16, 16, 15); fg.addColorStop(0, 'rgba(255,255,255,1)'); fg.addColorStop(0.55, 'rgba(255,255,255,0.9)'); fg.addColorStop(1, 'rgba(255,255,255,0)');
+    fx.fillStyle = fg; fx.beginPath(); for (let k = 0; k < 9; k++) { const a = (k / 9) * Math.PI * 2, r = 11 + ((k * 37) % 5); fx.lineTo(16 + Math.cos(a) * r, 16 + Math.sin(a) * r); } fx.closePath(); fx.fill();
+    points = new THREE.Points(pg, new THREE.PointsMaterial({ size: 0.15, vertexColors: true, map: new THREE.CanvasTexture(fc), alphaTest: 0.35, transparent: false }));
     points.frustumCulled = false;
     scene.add(points);
     const rg = new THREE.BufferGeometry();
@@ -3269,6 +3306,95 @@
   // stump grinder cutter wheel: a disc with carbide teeth round the rim, centred on its axle (spins about z)
   const cutterGeo = (R, w, n, disc = '#9aa0a6', tooth = '#e8c84a') => build([Pm('cyl', disc, [0, 0, 0], [R * 2, w, R * 2], [Math.PI / 2, 0, 0]), Pm('cyl', '#3a3b3d', [0, 0, 0], [R * 0.5, w + 0.04, R * 0.5], [Math.PI / 2, 0, 0]),
     ...Array.from({ length: n }, (_, i) => { const a = (i / n) * Math.PI * 2; return Pm('box', tooth, [Math.cos(a) * (R + 0.02), Math.sin(a) * (R + 0.02), (i % 2 ? 1 : -1) * w * 0.35], [0.07, 0.06, w * 0.6], [0, 0, a]); })]);
+  // ---------- fall leaves: heaps and windrows where they've been blown, the blowers, the leaf vacuum's hose ----------
+  const LEAF_MAX = 3000; let LEAF_COLS = null; // made on first use, after colour management is switched on (or they come out washed-out)
+  let leafMesh = null, leafVer = -1, leafT = 0;
+  const _lv = new THREE.Vector3(), _ls = new THREE.Vector3(), _lq = new THREE.Quaternion(), _le = new THREE.Euler(), _lm = new THREE.Matrix4();
+  function syncLeaves() {
+    const L = HC.Leaves; if (!L) return;
+    if (!leafMesh) {
+      LEAF_COLS = ['#8e4420', '#a5622a', '#6e4526', '#9c6f28', '#7f3a1e', '#5f4a2c'].map((c) => new THREE.Color(c));
+      const g = new THREE.IcosahedronGeometry(1, 2), pos = g.attributes.position;
+      for (let i = 0; i < pos.count; i++) { const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i), n = 1 + Math.sin(x * 7.1 + z * 5.3) * 0.08 + Math.cos(z * 9.7 - x * 3.1) * 0.06; pos.setXYZ(i, x * n, Math.max(0, y) * n, z * n); }
+      g.computeVertexNormals();
+      leafMesh = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ roughness: 0.95, metalness: 0 }), LEAF_MAX);
+      leafMesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(LEAF_MAX * 3).fill(0.6), 3); // made up front so the shader compiles with per-heap colour
+      leafMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); leafMesh.castShadow = true; leafMesh.receiveShadow = true; leafMesh.count = 0; leafMesh.frustumCulled = false; scene.add(leafMesh);
+    }
+    if (L.ver === leafVer || performance.now() - leafT < 100) return;
+    leafVer = L.ver; leafT = performance.now();
+    const W = HC.world, m = W.leaf; let n = 0;
+    if (m) for (const [i, d] of m) {
+      if (d < 1.2) continue;
+      const tx = i % W.w, ty = (i / W.w) | 0;
+      for (let k = 0; k < 2 && n < LEAF_MAX; k++, n++) { // two overlapping lumps a tile, so a windrow reads as one ragged heap
+        const h1 = (((i + k * 7919) * 2654435761) >>> 0) / 4294967296, h2 = (((i * 40503 + k * 104729) >>> 0) % 1000) / 1000;
+        const x = (tx + 0.25 + h1 * 0.5) * TS, y = (ty + 0.25 + h2 * 0.5) * TS;
+        const r = Math.min(0.78, 0.42 + d * 0.06) * (k ? 0.85 : 1), hm = Math.min(1.5, 0.18 + (d - 1) * 0.2) * (k ? 0.8 : 1); // radius in tiles, height in metres
+        _lm.compose(_lv.set(U(x), gh(x, y) - 0.005, U(y)), _lq.setFromEuler(_le.set(0, h1 * 6.28, 0)), _ls.set(r, hm * MM, r * (0.8 + h2 * 0.3)));
+        leafMesh.setMatrixAt(n, _lm); leafMesh.setColorAt(n, LEAF_COLS[(i + k) % LEAF_COLS.length]);
+      }
+    }
+    leafMesh.count = n; leafMesh.instanceMatrix.needsUpdate = true; if (leafMesh.instanceColor) leafMesh.instanceColor.needsUpdate = true;
+  }
+  // a blower: worn on the back (or in the hand), set down on the ground, or lying in a truck bed. Built in metres, facing +x.
+  function blowerParts(kind, worn) {
+    const B = HC.BLOWERS[kind], col = B.color || '#3d6b8c', dk = HC.shade(col, -0.3), tube = '#e6e2d8', p = [];
+    if (B.pack) {
+      const ox = worn ? 0 : 0.42, oy = worn ? 0 : -0.62; // set down: the pack stands on its frame
+      p.push(Pm('box', '#232426', [-0.25 + ox, 1.12 + oy, 0], [0.05, 0.62, 0.38]), Pm('box', '#232426', [-0.36 + ox, 0.82 + oy, 0], [0.3, 0.04, 0.36]),
+        Pm('box', '#2e2f31', [-0.22 + ox, 1.2 + oy, 0.15], [0.04, 0.42, 0.05]), Pm('box', '#2e2f31', [-0.22 + ox, 1.2 + oy, -0.15], [0.04, 0.42, 0.05]), // straps
+        Pm('cyl', dk, [-0.44 + ox, 1.0 + oy, 0], [0.46, 0.2, 0.46], [0, 0, Math.PI / 2]), // fan scroll
+        Pm('box', col, [-0.46 + ox, 1.27 + oy, 0], [0.24, 0.28, 0.3]), Pm('box', HC.shade(col, 0.15), [-0.46 + ox, 1.42 + oy, 0], [0.2, 0.04, 0.26]), // engine cover
+        Pm('box', '#d9d3bb', [-0.4 + ox, 0.9 + oy, 0], [0.18, 0.1, 0.28]), Pm('cyl', '#1d1e20', [-0.58 + ox, 1.28 + oy, 0.1], [0.05, 0.06, 0.05], [0, 0, Math.PI / 2]));
+      if (worn) p.push(tubeM('#2a2b2d', [-0.4, 0.92], [0.05, 0.86], 0.26, 0.05), tubeM(tube, [0.05, 0.86], [0.95, 0.32], 0.3, 0.045), Pm('box', '#2a2b2d', [0.12, 0.9, 0.3], [0.14, 0.1, 0.06]), tubeM(HC.shade(tube, -0.15), [0.88, 0.36], [1.0, 0.29], 0.3, 0.04));
+      else p.push(tubeM('#2a2b2d', [0.0, 0.3], [0.25, 0.08], 0.22, 0.05), tubeM(tube, [0.25, 0.07], [1.2, 0.07], 0.28, 0.045));
+    } else { // handheld: motor body, top handle, straight tube
+      const oy = worn ? 0 : -0.73, ox = worn ? 0 : -0.2;
+      p.push(Pm('box', col, [0.2 + ox, 0.86 + oy, 0.3], [0.34, 0.2, 0.16]), Pm('cyl', dk, [0.12 + ox, 0.84 + oy, 0.3], [0.2, 0.17, 0.2], [Math.PI / 2, 0, 0]),
+        Pm('box', '#232426', [0.2 + ox, 1.0 + oy, 0.3], [0.22, 0.04, 0.04]), Pm('box', '#d9d3bb', [0.2 + ox, 0.76 + oy, 0.3], [0.2, 0.06, 0.12]));
+      p.push(worn ? tubeM(tube, [0.36, 0.84], [1.0, 0.36], 0.3, 0.04) : tubeM(tube, [0.36 + ox, 0.1], [1.05 + ox, 0.05], 0.3, 0.04));
+    }
+    return p;
+  }
+  const blowerObjs = [];
+  function syncBlowers(S) {
+    const L = S.blowers || [];
+    while (blowerObjs.length > L.length) scene.remove(blowerObjs.pop());
+    L.forEach((b, i) => {
+      const h = b.holder && S.units[b.holder], worn = !!h, key = b.kind + (worn ? 'W' : 'S');
+      let o = blowerObjs[i];
+      if (o && o.userData.key !== key) { scene.remove(o); o = null; }
+      if (!o) { o = model(cache('blower_' + key, () => build(blowerParts(b.kind, worn)))); o.userData.key = key; scene.add(o); blowerObjs[i] = o; }
+      o.visible = !(h && h.hidden);
+      const bedO = b.bed && !h && unitObjs[b.bed.u];
+      if (bedO && HC.ToolBed) {
+        const Lc = HC.ToolBed.local(b.bed.u, b.bed.slot || 0); o.visible = bedO.visible; bedO.updateWorldMatrix(true, false);
+        o.position.copy(bedO.localToWorld(new THREE.Vector3(Lc.along * MM, Lc.h * MM + 0.005, Lc.side * MM))); o.quaternion.copy(bedO.getWorldQuaternion(new THREE.Quaternion())); o.rotateY(Math.PI / 2);
+        return;
+      }
+      if (h) { const ho = unitObjs[b.holder]; if (ho) o.position.copy(ho.position); o.rotation.set(0, -h.a, 0); if (b.on) { o.position.x += HC.rand(-0.002, 0.002); o.position.y += HC.rand(-0.002, 0.002); } }
+      else { o.position.set(U(b.x), gh(b.x, b.y), U(b.y)); o.rotation.set(0, -(b.a || 0), 0); }
+    });
+  }
+  // the leaf vacuum's 10" hose: from the intake on the trailer, lying along the ground, up to the nozzle in your hands
+  let vacMesh = null;
+  const _va = new THREE.Vector3(), _vb = new THREE.Vector3();
+  function syncVacHose(S) {
+    const v = S.vac, t = v && S.trailers.find((q) => q.id === v.t), h = v && S.units[v.holder], to = t && trailerObjs[t.id], ho = h && unitObjs[v.holder];
+    if (!to || !ho) { if (vacMesh) vacMesh.visible = false; return; }
+    to.updateWorldMatrix(true, false); _va.set(-1.18 * MM, 0.98 * MM, 0); to.localToWorld(_va);
+    const c = Math.cos(h.a), s = Math.sin(h.a), gx = h.x + c * 0.95 * 32 / 3, gy = h.y + s * 0.95 * 32 / 3;
+    _vb.set(U(gx), gh(gx, gy) + 0.12 * MM, U(gy));
+    const hand = new THREE.Vector3(U(h.x + c * 0.35 * 32 / 3 + s * 2), gh(h.x, h.y) + 0.85 * MM, U(h.y + s * 0.35 * 32 / 3 - c * 2));
+    const g0 = new THREE.Vector3().lerpVectors(_va, hand, 0.25); g0.y = Math.min(_va.y, gh(g0.x * TS, g0.z * TS) + 0.14 * MM);
+    const g1 = new THREE.Vector3().lerpVectors(_va, hand, 0.7); g1.y = gh(g1.x * TS, g1.z * TS) + 0.14 * MM;
+    const back = new THREE.Vector3(U(h.x - c * 0.3 * 32 / 3), gh(h.x, h.y) + 0.5 * MM, U(h.y - s * 0.3 * 32 / 3));
+    const geo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([_va.clone(), g0, g1, back, hand, _vb.clone()]), 40, 0.12 * MM, 8, false);
+    if (!vacMesh) { vacMesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: '#1b1c1d', roughness: 0.75 })); vacMesh.castShadow = true; scene.add(vacMesh); }
+    else { vacMesh.geometry.dispose(); vacMesh.geometry = geo; }
+    vacMesh.visible = true;
+  }
   const sawObjs = [];
   function syncSaw(S) {
     const L = S.saws || (S.saw ? [S.saw] : []), sk = (HC.company && HC.company.sawKind) || 's60';
@@ -3449,9 +3575,9 @@
   // a load as it really sits in a dump box: a heap, high in the middle, of the actual pieces (logs lengthwise, brush tangled, root balls, rocks)
   function loadHeap(cargo, box, cap) {
     const [x0, x1, fy, hw] = box, L = x1 - x0, mid = (x0 + x1) / 2, p = [], f = Math.min(1, cargo.length / Math.max(1, cap));
-    const bulk = cargo.filter((c) => c.kind === 'mulch' || c.kind === 'chips' || c.kind === 'gravel');
+    const bulk = cargo.filter((c) => c.kind === 'mulch' || c.kind === 'chips' || c.kind === 'gravel' || c.kind === 'leaves');
     if (bulk.length) { // loose material heaped the way it lands in a box: level-ish, crowned down the middle, settled against the walls
-      const col = bulk.every((c) => c.kind === 'chips') ? '#c9a26a' : bulk.every((c) => c.kind === 'gravel') ? '#a39c8e' : '#3a2618', g = Math.min(1.15, bulk.length / Math.max(1, cap));
+      const col = bulk.every((c) => c.kind === 'chips') ? '#c9a26a' : bulk.every((c) => c.kind === 'gravel') ? '#a39c8e' : bulk.every((c) => c.kind === 'leaves') ? '#9a6232' : '#3a2618', g = Math.min(1.15, bulk.length / Math.max(1, cap));
       const depth = box[4] || 0.6, rr = rnd(bulk.length * 31 + 5);
       p.push({ g: heapGeo(x0, x1, fy, hw, depth, g, bulk.length), color: col, pos: [0, 0, 0], scl: [MM, MM, MM], rot: [0, 0, 0], smooth: true, eq: true }); // (built in metres, like Pm parts)
       const top = (x, z) => heapH(x, z, x0, x1, fy, hw, depth, g, bulk.length);
@@ -3460,7 +3586,7 @@
         p.push(Pm('ico0', HC.shade(col, (rr() - 0.5) * 0.12), [mx, top(mx, mz) - sz * 0.22, mz], [sz * 1.8, sz * 0.45, sz * 1.5], [0, rr() * 3, 0]));
       }
     }
-    const pieces = cargo.filter((c) => c.kind !== 'mulch' && c.kind !== 'chips' && c.kind !== 'gravel');
+    const pieces = cargo.filter((c) => c.kind !== 'mulch' && c.kind !== 'chips' && c.kind !== 'gravel' && c.kind !== 'leaves');
     const perLayer = Math.max(4, Math.round(L * hw * 1.4));
     pieces.forEach((c, i) => {
       const r = rnd(i * 97 + c.kind.charCodeAt(0) * 13 + 7);
@@ -3651,6 +3777,7 @@
     const geoKind = kind === 'dump2' ? 'dump' : kind;
     if (DUMPBOX[geoKind]) dumpRig(geoKind, o); else o.add(model(cache('trailer_' + geoKind, TRAILER_GEO[geoKind])));
     const j = HC.TRAILERS[kind].gooseneck ? new THREE.Group() : jackAt(HC.TRAILERS[kind].len); o.add(j); o.userData.jack = j; // goosenecks stand on their own legs
+    if (kind === 'leafvac') { const c = model(cache('leafvacCoil', TRAILER_GEO.leafvacCoil)); o.add(c); o.userData.coil = c; }
     if (kind === 'gndump') { // the rear gate hangs from the top of the box and swings up out of the way for the ramps
       const g = new THREE.Group(); g.position.set(0, (2.3 - 0.95) * MM, 0); g.add(model(cache('gnGate', TRAILER_GEO.gnGate)));
       o.userData.dumpBox.add(g); o.userData.gate = g;
@@ -3880,7 +4007,7 @@
             if (bed.kind === 'fwdbed') parts.push(Pm('cyl', i % 2 ? '#7a5434' : '#6e4e33', [-1.9, 1.62 + Math.floor(i / 5) * 0.4, -0.9 + (i % 5) * 0.45], [0.4, 4.3, 0.4], [0, 0, Math.PI / 2]), Pm('cyl', '#e3c08a', [0.26, 1.62 + Math.floor(i / 5) * 0.4, -0.9 + (i % 5) * 0.45], [0.34, 0.02, 0.34], [0, 0, Math.PI / 2]));
             else if (bed.kind === 'logbed') parts.push(Pm('cyl', i % 2 ? '#7a5434' : '#6e4e33', [-2.5, 1.55 + Math.floor(i / 5) * 0.42, -0.9 + (i % 5) * 0.45], [0.42, 5.6, 0.42], [0, 0, Math.PI / 2]), Pm('cyl', '#e3c08a', [0.31, 1.55 + Math.floor(i / 5) * 0.42, -0.9 + (i % 5) * 0.45], [0.36, 0.02, 0.36], [0, 0, Math.PI / 2]));
             else if (HC.EQUIP[HC.baseOf(k)].chipBox) { if (!i) { // the chip box fills like a real one: a heap of chips that rises toward the top
-              const f = bed.load / Math.max(1, HC.Game.trailerCap(bed)), h = 0.15 + f * 1.95, col = bed.cargo.every((q) => q.kind === 'chips') ? '#c9a26a' : '#8a6a44';
+              const f = bed.load / Math.max(1, HC.Game.trailerCap(bed)), h = 0.15 + f * 1.95, col = bed.cargo.every((q) => q.kind === 'chips') ? '#c9a26a' : bed.cargo.every((q) => q.kind === 'leaves') ? '#9a6232' : '#8a6a44';
               const bx = HC.baseOf(k) === 'chiptruck2' ? [-2.25, 5.5] : [-1.62, 4.25];
               parts.push(Pm('box', col, [bx[0], 1.32 + h / 2, 0], [bx[1], h, 2.22]), Pm('sph', HC.shade(col, 0.06), [bx[0] + 0.22, 1.32 + h, 0], [bx[1] - 0.65, 0.35 + f * 0.5, 2.0]));
             } }
@@ -3919,6 +4046,7 @@
         o.userData.gz = (o.userData.gz || 0) + (want - (o.userData.gz || 0)) * 0.2; o.rotation.z = o.userData.gz + (o.userData.tp || 0);
       }
       o.userData.jack.visible = !t.hitch;
+      if (o.userData.coil) o.userData.coil.visible = !(S.vac && S.vac.t === t.id);
       rollWheels(o, t.x, t.y, t.a, null);
       if (o.userData.ramps) {
         const rig = t.hitch && S.units[t.hitch];
@@ -4228,7 +4356,7 @@
     updateCamera(S, dt);
     // co-op: the other companies' machines, trailers and attachments are drawn alongside yours
     const V = S.remote && (Object.keys(S.remote).length || (S.remoteTrailers || []).length) ? Object.assign(Object.create(S), { units: Object.assign({}, S.units, S.remote), trailers: S.trailers.concat(S.remoteTrailers || []), attachments: (S.attachments || []).concat(S.remoteAt || []) }) : S;
-    syncTrees(S); syncUnits(V); syncSmall(V); syncStand(); syncSaw(S); syncAttachments(V); syncJob(S); syncAim(S); syncParticles(S); syncGrass(S, dt); syncMowMarks(S, dt); syncRuts(V); syncPallets(S); syncNight(S);
+    syncTrees(S); syncUnits(V); syncSmall(V); syncStand(); syncSaw(S); syncBlowers(S); syncVacHose(S); syncLeaves(); syncAttachments(V); syncJob(S); syncAim(S); syncParticles(S); syncGrass(S, dt); syncMowMarks(S, dt); syncRuts(V); syncPallets(S); syncNight(S);
     weather(S, dt);
     if (groundDirty && now - lastUpload > 120) { uploadGround(now); groundDirty = false; lastUpload = now; }
     if (mipDirty && now - lastMip > 20000 && now - lastUpload > 1500) refreshMips(now); // only the far haze levels are behind; catch them up when things go quiet
@@ -4465,7 +4593,7 @@
         const rim = new THREE.DirectionalLight('#cfe0ff', 0.8); rim.position.set(-6, 4, -5); thumbScene.add(rim);
         thumbCam = new THREE.PerspectiveCamera(28, 360 / 220, 0.05, 200);
       }
-      const obj = kind.startsWith('saw:') ? (() => { const g = new THREE.Group(); g.add(model(sawItemGeo(kind.slice(4)))); return g; })() : HC.EQUIP[kind] && HC.EQUIP[kind].attachTo ? (() => { const g = new THREE.Group(); g.add(model(attGeo(kind))); return g; })() : isTrailer ? makeTrailerObj(kind) : makeUnitObj(kind);
+      const obj = kind.startsWith('blower:') ? (() => { const g = new THREE.Group(); g.add(model(build(blowerParts(kind.slice(7), false)))); return g; })() : kind.startsWith('saw:') ? (() => { const g = new THREE.Group(); g.add(model(sawItemGeo(kind.slice(4)))); return g; })() : HC.EQUIP[kind] && HC.EQUIP[kind].attachTo ? (() => { const g = new THREE.Group(); g.add(model(attGeo(kind))); return g; })() : isTrailer ? makeTrailerObj(kind) : makeUnitObj(kind);
       if (kind === 'skid') { const gr = model(attGeo('grapple')); gr.position.set(PLATE[0] * MM, PLATE[1] * MM, 0); obj.userData.arms.add(gr); }
       if (obj.userData.driver) obj.userData.driver.visible = kind === 'grinder';
       if (obj.userData.ramps) obj.userData.ramps.rotation.z = -1.45;

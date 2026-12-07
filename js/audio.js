@@ -66,6 +66,8 @@ HC.Audio = (() => {
     engine: { osc: 'square',   noise: 0.25, ftype: 'lowpass' },
     grind:  { osc: 'sawtooth', noise: 0.6,  ftype: 'bandpass' },
     mower:  { osc: 'sawtooth', noise: 0.4,  ftype: 'lowpass' },
+    blower: { osc: 'sawtooth', noise: 0.7,  ftype: 'bandpass' }, // two-stroke whine and a rush of air
+    vac:    { osc: 'square',   noise: 0.65, ftype: 'lowpass' },
   };
 
   // Set a loop's level each frame. vol 0 silences.
