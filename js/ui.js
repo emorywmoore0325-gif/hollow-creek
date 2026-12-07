@@ -917,8 +917,8 @@
         <h4>Job costs and extras</h4>
         <ul class="inv-lines">
           <li><span>Logs sold at your yard</span><b class="num">${HC.money(S.logSales)}</b></li>
-          <li><span>Dump fees</span><b class="num neg">-${HC.money(S.costs.dump)}</b></li>
-          <li><span>Fuel</span><b class="num neg">-${HC.money(S.costs.fuel)}</b></li>
+          <li><span>Dump fees</span><b class="num ${Math.round(S.costs.dump) ? 'neg' : ''}">${Math.round(S.costs.dump) ? '-' : ''}${HC.money(S.costs.dump)}</b></li>
+          <li><span>Fuel</span><b class="num ${Math.round(S.costs.fuel) ? 'neg' : ''}">${Math.round(S.costs.fuel) ? '-' : ''}${HC.money(S.costs.fuel)}</b></li>
           ${S.costs.wages ? `<li><span>Crew wages</span><b class="num neg">-${HC.money(S.costs.wages)}</b></li>` : ''}
           <li class="total"><span>Net for this job</span><b class="num ${r.net < 0 ? 'neg' : ''}">${HC.money(r.net)}</b></li>
         </ul>

@@ -477,7 +477,7 @@
   function missJob(job) {
     const S = HC.session, C = HC.company;
     C.ratings.push(1);
-    if (C.queued && C.queued.id === job.id) C.queued = null;
+    if (C.queued && C.queued.id === job.id) { C.queued = null; for (const t of S.lot.trees) if (t.parcel === job.parcel) t.marked = false; } // its flags come down too
     else if (C.active && C.active.id === job.id) {
       for (const t of S.lot.trees) if (t.parcel === job.parcel) t.marked = false;
       S.lot.zone = null; S.lot.targets = [];
