@@ -25,7 +25,9 @@
 
   // ---------- movement physics ----------
   // ground the unit is on: slows tracks and tyres in tall grass, mud and fresh mulch
-  function groundFactor(u, wheeled) {
+  // sunk into mud: a machine down in its ruts pushes a wall of mud ahead of it, and slipping tyres barely move it at all
+  const groundFactor = (u, wheeled) => groundBase(u, wheeled) * (1 - 0.72 * (u.sink || 0)) * (1 - 0.7 * (u.slipF || 0));
+  function groundBase(u, wheeled) {
     const t = HC.Lot.tile(HC.session.lot, u.x, u.y);
     const wet = HC.session.weather.wet;
     if (t === T.ROAD) return 1;

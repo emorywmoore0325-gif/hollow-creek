@@ -3659,13 +3659,14 @@
     m.instanceMatrix.needsUpdate = true;
   }
   // roll every wheel by the distance actually travelled; front wheels of road vehicles follow the steering
-  function rollWheels(o, x, y, a, steer) {
+  function rollWheels(o, x, y, a, steer, spin = 0) {
     let list = o.userData.wheelList;
     if (!list) { list = []; o.traverse((n) => { if (n.userData.wheel || n.userData.track) list.push(n); }); o.userData.wheelList = list; }
     if (!list.length) return;
     const L = o.userData.lastXY;
     let d = L ? ((x - L[0]) * Math.cos(a) + (y - L[1]) * Math.sin(a)) / TS : 0, dA = L ? HC.angDiff(L[2], a) : 0;
     if (Math.abs(d) > 2 || Math.abs(dA) > 1) { d = 0; dA = 0; } // teleports and resets
+    d += spin;
     o.userData.lastXY = [x, y, a];
     if (steer !== null) for (const w of list) if (w.userData.wheel && w.userData.wheel.front) w.rotation.y = -steer;
     if (!d && !dA && o.userData.posed) return;
@@ -3744,7 +3745,9 @@
       const pa = R0.cable.geometry.attributes.position; pa.setXYZ(0, _rbA.x, _rbA.y, _rbA.z); pa.setXYZ(1, _rbB.x, _rbB.y, _rbB.z); pa.needsUpdate = true; R0.cable.geometry.computeBoundingSphere(); R0.cable.visible = true;
     } else if (R0.cable) R0.cable.visible = false;
   }
+  let syncDt = 0, syncLast = 0;
   function syncUnits(S) {
+    { const now = performance.now(); syncDt = syncLast ? Math.min(0.05, (now - syncLast) / 1000) : 0; syncLast = now; }
     syncHose(S);
     for (const k in unitObjs) if (!S.units[k]) { scene.remove(unitObjs[k]); delete unitObjs[k]; } // sold
     for (const id in trailerObjs) if (!S.trailers.some((t) => t.id === id)) { scene.remove(trailerObjs[id]); delete trailerObjs[id]; }
@@ -3771,6 +3774,7 @@
       o.position.set(U(u.x), gh(u.x, u.y) + lift, U(u.y));
       o.rotation.y = -u.a;
       groundTilt(o, u.x, u.y, u.a, u.r || 14, lift > 0 || !!u.boarded);
+      if (u.sink && !lift && !u.boarded) o.position.y -= u.sink * (HC.isTracked(k) ? 0.3 : 0.5) * MM; // settled into the mud: down to the axles before it's stuck
       if (rbPitch !== null) { o.rotation.z = rbPitch; o.rotation.x = 0; o.userData.tp = rbPitch; o.userData.tr = 0; }
       if (o.userData.rb) rollbackAnim(o, u, S);
       winterGear(o, k);
@@ -3779,7 +3783,7 @@
       }
       if (o.userData.jack) o.userData.jack.visible = !u.hitch;
       if (u.on || u.boarded) o.userData.lastXY = [u.x, u.y, u.a]; // strapped to a trailer: the wheels and tracks don't turn
-      else rollWheels(o, u.x, u.y, u.a, HC.EQUIP[k].move === 'car' ? (u.steer || 0) : null);
+      else rollWheels(o, u.x, u.y, u.a, HC.EQUIP[k].move === 'car' ? (u.steer || 0) : null, (u.slip || 0) * syncDt / TS); // (spinning in the mud: the tyres turn faster than it moves)
       if (o.userData.loaderArm) o.userData.loaderArm.rotation.z = (u.armT || 0) * 0.85;
       if (o.userData.drum && u.working) o.userData.drum.rotation.z -= 0.55; // the rotor spins while it's cutting
       if (o.userData.cutter) { o.userData.spin = HC.lerp(o.userData.spin || 0, u.working ? 0.7 : 0, u.working ? 0.2 : 0.03); o.userData.cutter.rotation.z -= o.userData.spin; } // the cutter wheel spins up while grinding and coasts down
@@ -4172,7 +4176,7 @@
     updateCamera(S, dt);
     // co-op: the other companies' machines, trailers and attachments are drawn alongside yours
     const V = S.remote && (Object.keys(S.remote).length || (S.remoteTrailers || []).length) ? Object.assign(Object.create(S), { units: Object.assign({}, S.units, S.remote), trailers: S.trailers.concat(S.remoteTrailers || []), attachments: (S.attachments || []).concat(S.remoteAt || []) }) : S;
-    syncTrees(S); syncUnits(V); syncSmall(V); syncStand(); syncSaw(S); syncAttachments(V); syncJob(S); syncAim(S); syncParticles(S); syncGrass(S, dt); syncMowMarks(S, dt); syncPallets(S); syncNight(S);
+    syncTrees(S); syncUnits(V); syncSmall(V); syncStand(); syncSaw(S); syncAttachments(V); syncJob(S); syncAim(S); syncParticles(S); syncGrass(S, dt); syncMowMarks(S, dt); syncRuts(V); syncPallets(S); syncNight(S);
     weather(S, dt);
     if (groundDirty && now - lastUpload > 120) { uploadGround(now); groundDirty = false; lastUpload = now; }
     if (mipDirty && now - lastMip > 20000 && now - lastUpload > 1500) refreshMips(now); // only the far haze levels are behind; catch them up when things go quiet
@@ -4218,6 +4222,37 @@
   const grassMat4 = new THREE.Matrix4(), grassQ = new THREE.Quaternion(), grassP = new THREE.Vector3(), grassS = new THREE.Vector3(), grassUp = new THREE.Vector3(0, 1, 0);
   let mowMesh = null, mowT = 0, mowRect = null, mowSig = '';
   const grassWhite = new THREE.Color(1, 1, 1), grassHi = new THREE.Color(1.55, 1.35, 0.45);
+  // ---------- ruts: tyres and tracks cut dark, wet ruts in soft ground after rain, deeper and darker the more it sank ----------
+  let rutMesh = null, rutN = 0;
+  const RUT_MAX = 5000, _rc = new THREE.Color(), _rLight = new THREE.Color('#5d4a34'), _rDeep = new THREE.Color('#2b2117');
+  function rutSeg(x0, y0, x1, y1, w, deep) {
+    const len = Math.hypot(x1 - x0, y1 - y0), mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+    _dummy.position.set(U(mx), gh(mx, my) + 0.025, U(my)); _dummy.rotation.set(0, -Math.atan2(y1 - y0, x1 - x0), 0); _dummy.scale.set(U(len) + 0.03, 1, w); _dummy.updateMatrix();
+    const i = rutN++ % RUT_MAX;
+    rutMesh.setMatrixAt(i, _dummy.matrix); rutMesh.setColorAt(i, _rc.copy(_rLight).lerp(_rDeep, deep));
+    rutMesh.count = Math.min(RUT_MAX, rutN); rutMesh.instanceMatrix.needsUpdate = true; rutMesh.instanceColor.needsUpdate = true;
+  }
+  function syncRuts(S) {
+    if (!HC.mudSoft) return;
+    if (!rutMesh) {
+      const g = new THREE.PlaneGeometry(1, 1); g.rotateX(-Math.PI / 2);
+      rutMesh = new THREE.InstancedMesh(g, new THREE.MeshLambertMaterial({ color: '#ffffff', transparent: true, opacity: 0.82, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }), RUT_MAX);
+      rutMesh.setColorAt(0, _rLight); rutMesh.count = 0; rutMesh.frustumCulled = false; rutMesh.renderOrder = 2; scene.add(rutMesh);
+    }
+    for (const k in S.units) {
+      const u = S.units[k], o = unitObjs[k], spec = HC.EQUIP[k];
+      if (!o || !spec || u.hidden || u.on || u.boarded || (spec.move !== 'car' && spec.move !== 'tank') || HC.massOf(k) < 2 || !HC.mudSoft(S, u.x, u.y)) { if (o) o.userData.rutXY = null; continue; }
+      const L = o.userData.rutXY;
+      if (!L) { o.userData.rutXY = [u.x, u.y]; continue; }
+      const d = HC.dist(L[0], L[1], u.x, u.y);
+      if (d < 7) continue;
+      o.userData.rutXY = [u.x, u.y];
+      if (d > 50) continue; // a teleport or a reset, not a drive
+      const tr = HC.isTracked(k), half = HC.clamp((u.r || 14) * 0.45, 7, 12), w = (tr ? 0.5 : 0.42) * MM, deep = HC.clamp(0.25 + (u.sink || 0) * 0.85, 0, 1);
+      const a = Math.atan2(u.y - L[1], u.x - L[0]) + Math.PI / 2, cx = Math.cos(a) * half, cy = Math.sin(a) * half;
+      for (const sd of [1, -1]) rutSeg(L[0] + cx * sd, L[1] + cy * sd, u.x + cx * sd, u.y + cy * sd, w, deep);
+    }
+  }
   function syncMowMarks(S, dt) {
     mowT -= dt;
     const job = S.job && !S.preview && S.stage === 'onsite' ? S.job : null;
