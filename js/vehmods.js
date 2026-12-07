@@ -129,7 +129,7 @@
       const c = C();
       if (c.vmodsRefund) { HC.Game.toast(`The company-wide upgrades are gone: every truck and machine is customized on its own now, in the shed at any of your yards. ${HC.money(c.vmodsRefund)} refunded.`, 'good'); delete c.vmodsRefund; }
       const t = HC.session.units[HC.session.active];
-      if (t && isPickup(t.kind) && !t.hidden) { const m = peek(t.kind); if (!m || (!m.recv && !m.gn)) HC.Game.hintOnce('Pickups come from the dealer with no hitch. Pull into the equipment shed at your yard, stop, and press E to add a receiver hitch or a gooseneck ball.'); }
+      if (t && isPickup(t.kind) && !t.hidden) { const m = peek(t.kind); if (!m || (!m.recv && !m.gn)) HC.Game.hintOnce('Pickups come from the dealer with no hitch. Stop at the repair shop bay door (or in the equipment shed) at your yard and press E to add a receiver hitch or a gooseneck ball.'); }
     }
     return r;
   };
@@ -155,13 +155,13 @@
   U.hitchToggle = function (u, S) {
     if (u && isPickup(u.kind) && !S.trailers.some((t) => t.hitch === u.kind && !U.isBed(t))) {
       const m = peek(u.kind) || {}, name = HC.EQUIP[base(u.kind)].short.toLowerCase();
-      if (!m.recv && !m.gn) return HC.Game.toast(`The ${name} has no hitch. Pull into the shed at your yard and press E to put on a receiver hitch (${HC.money(PRICES.recv)}) or a gooseneck ball.`, 'warn');
+      if (!m.recv && !m.gn) return HC.Game.toast(`The ${name} has no hitch. Stop at the repair shop door at your yard and press E to put on a receiver hitch (${HC.money(PRICES.recv)}) or a gooseneck ball.`, 'warn');
       // which trailer is it backing up to?
       const near = S.trailers.filter((t) => !t.hitch && !U.isBed(t)).map((t) => { const h = U.hitchPt(u, t), c = U.coupler(t); return { t, d: HC.dist(c.x, c.y, h.x, h.y) }; }).sort((a, b) => a.d - b.d)[0];
       if (near && near.d < 34) {
         const gn = HC.TRAILERS[near.t.kind] && HC.TRAILERS[near.t.kind].gooseneck;
-        if (gn && !m.gn) return HC.Game.toast(`That's a gooseneck: the ${name} needs a gooseneck ball in the bed (yard shed, ${HC.money(PRICES.gn)}).`, 'warn');
-        if (!gn && !m.recv) return HC.Game.toast(`That's a bumper-pull trailer: the ${name} needs a receiver hitch (yard shed, ${HC.money(PRICES.recv)}).`, 'warn');
+        if (gn && !m.gn) return HC.Game.toast(`That's a gooseneck: the ${name} needs a gooseneck ball in the bed (repair shop, ${HC.money(PRICES.gn)}).`, 'warn');
+        if (!gn && !m.recv) return HC.Game.toast(`That's a bumper-pull trailer: the ${name} needs a receiver hitch (repair shop, ${HC.money(PRICES.recv)}).`, 'warn');
       }
     }
     return baseHitch.apply(this, arguments);
@@ -180,13 +180,14 @@
   U.interact = function (u, S) {
     if (inShop(u, S)) {
       if (HC.Net && HC.Net.role === 'guest') return HC.Game.toast('Only the company owner can buy parts for the trucks.');
+      if (Math.abs(u.v || 0) < 1 && HC.Shop && HC.Shop.enterShop(u.kind)) { u.v = 0; return; } // climb out inside the shop bay
       return openShop(u.kind);
     }
     return baseInteract.apply(this, arguments);
   };
   const baseHint = U.hint;
   U.hint = function (u, S) {
-    if (inShop(u, S)) return `In the yard shop. E: customize the ${HC.EQUIP[u.kind].short.toLowerCase()} (lift, tyres, engine, hitches).`;
+    if (inShop(u, S)) return `In the yard shop. E: climb out and work on the ${HC.EQUIP[u.kind].short.toLowerCase()} (lift, tyres, engine, hitches, repairs).`;
     return baseHint.apply(this, arguments);
   };
 

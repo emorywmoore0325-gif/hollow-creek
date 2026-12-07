@@ -395,3 +395,14 @@ table.eq td:nth-child(2) { width: 45%; padding: 0 10px; }
 .crew-out { margin: 0 0 14px; padding-left: 18px; font-size: 15px; line-height: 1.6; color: #efe9d8; }
 .crew-note { color: #6b6457; font-style: italic; }
 .btn.crew-send { background: #3d5a3a; color: #f3efe2; border-color: #2c4329; }
+#shop-panel { position: fixed; right: 20px; top: 20px; bottom: 20px; width: min(420px, calc(100vw - 32px)); overflow-y: auto; z-index: 45; background: #f3ecd9; color: #2a2619; border-radius: 12px; box-shadow: 0 10px 40px rgba(0,0,0,.45); padding: 16px 18px; font-size: 14px; }
+#shop-panel header { display: flex; flex-direction: column; gap: 2px; border-bottom: 1px solid #d8ccae; padding-bottom: 10px; margin-bottom: 8px; }
+#shop-panel header b { font-size: 18px; }
+#shop-panel header span { color: #6b6457; font-size: 13px; }
+#shop-panel h4 { margin: 12px 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: #6b5a3a; }
+#shop-panel .sb-opts { display: flex; flex-direction: column; gap: 6px; }
+#shop-panel .sb-opts .btn { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; }
+#shop-panel .sb-opts .btn span { color: #6b6457; font-size: 12.5px; font-weight: 400; }
+#shop-panel .sb-opts .btn.on { border-color: #3d5a3a; background: #e3ead8; }
+#shop-panel footer { margin-top: 14px; display: flex; justify-content: flex-end; }
+@media (max-width: 600px) { #shop-panel { left: 16px; right: 16px; top: auto; height: 60vh; width: auto; } }

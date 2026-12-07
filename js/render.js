@@ -4781,7 +4781,7 @@
   function setOutlines(on) { if (outlineMat) outlineMat.visible = !!on; }
 
   HC.Render = {
-    thumb, setOutlines, yardChanged, setQuality, grassDirty, info: () => renderer.info.render, _dbg: { attach: (k) => model(attGeo(k)), unitObj: (k) => unitObjs[k], unit: (k) => makeUnitObj(k), trailer: (k) => makeTrailerObj(k), scene: () => scene, renderer: () => renderer },
+    thumb, setOutlines, yardChanged, setQuality, grassDirty, info: () => renderer.info.render, _dbg: { attach: (k) => model(attGeo(k)), unitObj: (k) => unitObjs[k], unit: (k) => makeUnitObj(k), stance: (o, k) => stance(o, k), trailer: (k) => makeTrailerObj(k), scene: () => scene, renderer: () => renderer },
     init, prepare, setTile, restamp, grassCut, frame, screenToWorld, fencesChanged: () => buildFences(), wiresChanged: () => buildWires(),
     cam, get groundCanvas() { return groundCanvas; },
   };

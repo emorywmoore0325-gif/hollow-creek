@@ -85,8 +85,10 @@
   };
 
   // ---------- the four places, each laid out its own way ----------
+  const LAYOUTS = {}; // other places plug in here (the yard repair shop)
   function layout(id, g, sky, night) {
     const glass = sky; WAIN = null; DAYLIGHT = night ? 0 : 0.16;
+    if (LAYOUTS[id]) return LAYOUTS[id](g, { box, cyl, spot, wall, windowPane, rug, M, FURN, H, solids, night, sky, where: active0 });
     if (id === 'cot') { // the yard office: one room, desk, cot, filing cabinets, a coffee maker, maps on the wall
       CURT = '#7a8a7a'; const W = 6, D = 5, wl = M('#c9c2b0'); floor(g, W, D, '#8a8478'); walls(g, W, D, wl, { door: { side: 'S', at: 1.2 } });
       windowPane(g, 3.5, -D / 2 + 0.08, 1.4, true, glass); FURN.desk(g, 3.8, -1.5, 0); spot(3.8, -0.9, 0.9, 'Desk: save the game', 'save');
@@ -163,8 +165,10 @@
   }
 
   // ---------- enter, walk, use, leave ----------
+  let active0 = null, held = false;
   function enter(where, cb) {
     const R = HC.Render._dbg.renderer(); if (!R) return false;
+    active0 = where; held = false;
     solids = []; spots = []; fadeWalls = []; FANS = []; keys.clear(); tvOn = false;
     scene = new THREE.Scene();
     const t = HC.session.time, night = t >= 19.2 * 60, eve = t >= 16.5 * 60;
@@ -178,7 +182,7 @@
     lamp = new THREE.PointLight('#ffe2b0', night || eve ? 1.4 : 0.6, 14, 1.6); lamp.position.set(0, H - 0.2, 0); scene.add(lamp);
     for (const x of [-5, 5]) { const l2 = new THREE.PointLight('#ffe2b0', night ? 0.9 : 0.3, 10, 1.8); l2.position.set(x, H - 0.2, 0); scene.add(l2); }
     tvLight = new THREE.PointLight('#8ab8ff', 0, 4); scene.add(tvLight); if (L.tv) { L.tv.getWorldPosition(tvLight.position); tvLight.position.y += 0.2; }
-    spot(L.door[0], L.door[1], 0.8, 'Front door: go back outside', 'exit');
+    spot(L.door[0], L.door[1], L.doorR || 0.8, L.doorLabel || 'Front door: go back outside', 'exit');
     me = person(); me.position.set(L.start[0], 0, L.start[1]); me.rotation.y = Math.PI; scene.add(me);
     cam = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 60);
     active = { where, cb, L, step: 0 }; last = performance.now();
@@ -208,12 +212,16 @@
       case 'coffee': S.time += 3; return say('Hot black coffee. That helps.');
       case 'shower': S.time += 15; HC.company.rested = Math.max(HC.company.rested || 0, 0.03); HC.company.restedDay = HC.company.day; return say('A hot shower. You feel fresh (works a little faster today).');
       case 'stove': if (active.L.glow) active.L.glow.material.color.set('#ffb03a'); S.time += 2; return say('You throw a split in the stove. Toasty.');
+      default: if (cb.use) return cb.use(s.act, say);
+        break;
       case 'pool': S.time += 10; return say(HC.pick(['You sink the eight ball. Nice.', 'Scratched on the break. Again.']));
     }
   }
   function solidAt(x, z, r) { for (const b of solids) if (x + r > b.x0 && x - r < b.x1 && z + r > b.z0 && z - r < b.z1) return true; return false; }
   function frame() {
     const R = HC.Render._dbg.renderer(), now = performance.now(), dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (held) keys.clear();
+    if (active.cb && active.cb.frame) active.cb.frame(dt, me, scene);
     let mx = 0, mz = 0; if (keys.has('w') || keys.has('arrowup')) mz -= 1; if (keys.has('s') || keys.has('arrowdown')) mz += 1; if (keys.has('a') || keys.has('arrowleft')) mx -= 1; if (keys.has('d') || keys.has('arrowright')) mx += 1;
     const p = me.position, len = Math.hypot(mx, mz);
     if (len) {
@@ -223,7 +231,7 @@
       me.userData.legs[0].rotation.z = Math.sin(active.step) * 0.5; me.userData.legs[1].rotation.z = -Math.sin(active.step) * 0.5;
     } else me.userData.legs.forEach((l) => (l.rotation.z *= 0.8));
     cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix();
-    cam.position.lerp(new THREE.Vector3(p.x, 7.4, p.z + 4.4), 0.12); cam.lookAt(p.x, 0.6, p.z - 0.4);
+    cam.position.lerp(new THREE.Vector3(p.x, active.L.camH || 7.4, p.z + (active.L.camB || 4.4)), 0.12); cam.lookAt(p.x, 0.6, p.z - 0.4);
     for (const w of fadeWalls) { const tgt = w.userData.wz > p.z + 0.15 ? 0.14 : 1; w.material.opacity += (tgt - w.material.opacity) * 0.2; w.material.depthWrite = w.material.opacity > 0.9; }
     if (tvOn && tvLight) tvLight.intensity = 0.9 + Math.sin(now / 90) * 0.3;
     for (const f of FANS) f.rotation.y += dt * 4; // ceiling fans turning
@@ -234,6 +242,7 @@
   }
   addEventListener('keydown', (e) => {
     if (!active) return; const k = e.key.toLowerCase();
+    if (held) { if (k === 'escape' && active.cb && active.cb.closePanel) { e.stopPropagation(); e.preventDefault(); active.cb.closePanel(); } return; }
     if (k === 'escape') { e.stopPropagation(); e.preventDefault(); return exit(); }
     if (k === 'e') { e.stopPropagation(); e.preventDefault(); if (!e.repeat) use(); return; }
     if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) { keys.add(k); e.preventDefault(); e.stopPropagation(); }
@@ -242,5 +251,5 @@
   // draw the inside instead of the town while you're in
   const baseFrame = HC.Render.frame;
   HC.Render.frame = function (S) { if (active && scene) return frame(); return baseFrame.apply(this, arguments); };
-  HC.Interior = { enter, exit, isActive: () => !!active, _use: use, _keys: keys, _me: () => me };
+  HC.Interior = { enter, exit, isActive: () => !!active, _use: use, _keys: keys, _me: () => me, LAYOUTS, say, hold: (v) => { held = !!v; }, scene: () => scene };
 })();

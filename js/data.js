@@ -13,7 +13,7 @@ HC.TREES = {
 };
 
 // Game version: co-op players must match (bump whenever the game changes)
-HC.VERSION = '2026.12.07-11';
+HC.VERSION = '2026.12.07-12';
 HC.MAP_VER = 4; // bump whenever the world layout changes (saves then park everything back at the yard)
 
 // Equipment. key = number key. fuel in units, use per second.
@@ -113,9 +113,9 @@ HC.UPGRADES = {
 };
 
 HC.CREW = {
-  climber:  { name: 'Rosa Vance', role: 'Climber', hire: 500, wage: 140, desc: 'Halves felling spread and cuts 15% faster.' },
-  ground:   { name: 'Deke Harlan', role: 'Groundsman', hire: 350, wage: 110, desc: 'Bucks 60% faster and feeds the chipper twice as fast.' },
-  operator: { name: 'Lou Brannon', role: 'Operator', hire: 450, wage: 130, desc: 'Machines run 15% faster on 15% less fuel.' },
+  climber:  { name: 'Rosa Vance', role: 'Climber', hire: 500, wage: 140, desc: 'Halves felling spread and cuts 15% faster. Can run hazard-tree calls alone with a pickup.' },
+  ground:   { name: 'Deke Harlan', role: 'Groundsman', hire: 350, wage: 110, desc: 'Bucks 60% faster and feeds the chipper twice as fast. Can run mowing and leaf calls alone (pickup, equipment trailer, mower).' },
+  operator: { name: 'Lou Brannon', role: 'Operator', hire: 450, wage: 130, desc: 'Machines run 15% faster on 15% less fuel. Can run plowing calls alone (a truck and the V-plow), or mowing in a pinch.' },
 };
 
 HC.WEATHER = [
