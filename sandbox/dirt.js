@@ -74,9 +74,12 @@
   let seed = 1, dug = 0;
   const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   const smooth = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+  let SP = null; // the site's terrain phases: the land around the site keeps rolling the same way
+  const landH = (x, z) => { const p = SP; return 0.9 * Math.sin(x * 0.07 + p[0]) + 0.7 * Math.cos(z * 0.06 + p[1]) + 0.25 * Math.sin((x + z) * 0.18 + p[2]) + 0.05 * Math.sin(x * 0.9 + p[3]) * Math.cos(z * 0.8 + p[4]) + Math.max(-HALF, Math.min(HALF, z)) * 0.03; };
   function newSite(fixedSeed) {
     seed = fixedSeed || 1 + Math.floor(Math.random() * 1e6);
     const p = []; for (let k = 0; k < 9; k++) p.push(rnd() * 6.28);
+    SP = p;
     const LX = 16, LZ = -13; // a shale ledge close under the surface: rip it first
     for (let cz = 0; cz < N; cz++) for (let cx = 0; cx < N; cx++) {
       const x = cc(cx), z = cc(cz), i = idx(cx, cz);
@@ -93,7 +96,7 @@
     $('i-target').textContent = TARGET.y.toFixed(2) + ' m';
     for (const m of machines) m.reset();
     actA.fill(0); actB.fill(0);
-    dirtyAllRender(); buildPadLine();
+    dirtyAllRender(); buildPadLine(); buildSurround();
   }
   function forPad(f) {
     const a0 = cellX(TARGET.x0), a1 = cellX(TARGET.x1), b0 = cellZ(TARGET.z0), b1 = cellZ(TARGET.z1);
@@ -309,8 +312,37 @@
   geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), SIZE);
   const ground = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, map: grainTexture(), roughness: 0.97, metalness: 0 }));
   ground.receiveShadow = true; scene.add(ground);
-  const apron = new THREE.Mesh(new THREE.PlaneGeometry(500, 500), new THREE.MeshStandardMaterial({ color: '#5d8a3e', roughness: 1 }));
-  apron.rotation.x = -Math.PI / 2; apron.position.y = -2.2; apron.receiveShadow = true; scene.add(apron);
+  const apron = new THREE.Mesh(new THREE.PlaneGeometry(500, 500), new THREE.MeshStandardMaterial({ color: new THREE.Color('#5d8a3e').convertSRGBToLinear(), roughness: 1 }));
+  apron.rotation.x = -Math.PI / 2; apron.position.y = -6; apron.receiveShadow = true; scene.add(apron);
+  // the field around the site: the same rolling ground carried on out to the fog, meeting the site's edge, with a short
+  // earth skirt under the seam (the site used to float as a slab above a flat green floor)
+  let surround = null;
+  function buildSurround() {
+    if (surround) { scene.remove(surround); surround.traverse((o) => o.geometry && o.geometry.dispose()); }
+    surround = new THREE.Group(); scene.add(surround);
+    const E = HALF - CS / 2, xs = [];
+    for (let v = -160; v < -E - 6; v += 8) xs.push(v);
+    xs.push(-E - 4); for (let k = 0; k <= 32; k++) xs.push(-E + (2 * E) * k / 32); xs.push(E + 4);
+    for (let v = Math.ceil((E + 6) / 8) * 8; v <= 160; v += 8) xs.push(v);
+    const n = xs.length, pos = [], col = [], uvs = [], ind = [], lin = (r, g, b) => [r ** 2.2, g ** 2.2, b ** 2.2], g0 = lin(0.31, 0.49, 0.20), g1 = lin(0.335, 0.525, 0.205); // the site's own turf colour, stored linear like it
+    const inside = (v) => v > -E + 1e-6 && v < E - 1e-6;
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      const x = xs[i], z = xs[j], c = (Math.sin(x * 0.11) * Math.cos(z * 0.09) > 0.2 ? g1 : g0);
+      pos.push(x, landH(x, z) - 0.02, z); col.push(...c); uvs.push(x / 2.5, z / 2.5);
+    }
+    for (let j = 0; j < n - 1; j++) for (let i = 0; i < n - 1; i++) {
+      if (inside((xs[i] + xs[i + 1]) / 2) && inside((xs[j] + xs[j + 1]) / 2)) continue; // the site itself
+      const a = j * n + i, b = a + 1, c = a + n, d = c + 1; ind.push(a, c, b, b, c, d);
+    }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); geo.setIndex(ind); geo.computeVertexNormals();
+    const field = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, map: ground.material.map, roughness: 0.97 })); field.receiveShadow = true; surround.add(field);
+    // the skirt: a band of subsoil hanging under each site edge
+    const sp = [], si = [];
+    const edge = (x0, z0, x1, z1) => { for (let k = 0; k <= 128; k++) { const t = k / 128, x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t, h = landH(x, z); sp.push(x, h, z, x, h - 1.2, z); if (k) { const b = sp.length / 3 - 4; si.push(b, b + 1, b + 2, b + 2, b + 1, b + 3); } } };
+    edge(-E, -E, E, -E); edge(E, -E, E, E); edge(E, E, -E, E); edge(-E, E, -E, -E);
+    const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3)); sg.setIndex(si); sg.computeVertexNormals();
+    surround.add(new THREE.Mesh(sg, new THREE.MeshStandardMaterial({ color: new THREE.Color('#6b5236').convertSRGBToLinear(), roughness: 1, side: THREE.DoubleSide })));
+  }
   const padLine = new THREE.Group(); scene.add(padLine);
   function buildPadLine() {
     padLine.clear();
