@@ -274,7 +274,7 @@
   });
   HC.REQUESTS = HC.REQUESTS || {};
   HC.REQUESTS.snow_plowing = ['We got buried last night. Can you plow the driveway and salt it?', 'Need the drive plowed and salted before somebody slips.', 'The driveway is drifted shut. Plow and salt, please.'];
-  HC.REQUESTS.snow_lot = ['Our parking lot needs plowing and salting before we open.', 'The church lot is buried and services are at nine. Can you clear it?', 'School lot: plow it, push the piles to the corners, salt it.', 'Apartment lot is snowed in. Tenants can\'t get out.', 'Grocery store lot needs to be clear by opening.'];
+  HC.REQUESTS.snow_lot = ['Our parking lot needs plowing and salting before we open.', 'The store lot is buried and we open at eight. Can you clear it?', 'Plow the lot, push the piles to the corners, salt it. Customers slip, we get sued.', 'Delivery trucks can\'t get to the back door. The whole lot needs doing.', 'Lot needs to be clear and salted by opening.'];
   HC.REQUESTS.leaf_cleanup = ['The yard is ankle deep in leaves.', 'Can you mulch up all these leaves before the snow?', 'Leaves everywhere. Mow them up for us?'];
   Object.assign(G.ESTIMATE, {
     snow_plowing(tier) { return { pay: 190 + tier * 110, par: 25 + tier * 8, summary: 'A snowed-in driveway and parking apron to plow and salt' }; },

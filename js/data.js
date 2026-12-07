@@ -13,7 +13,7 @@ HC.TREES = {
 };
 
 // Game version: co-op players must match (bump whenever the game changes)
-HC.VERSION = '2026.12.07-27';
+HC.VERSION = '2026.12.07-28';
 HC.MAP_VER = 4; // bump whenever the world layout changes (saves then park everything back at the yard)
 
 // Equipment. key = number key. fuel in units, use per second.
@@ -46,8 +46,8 @@ HC.PENALTY = {
 };
 
 HC.CLIENTS = ['Delia Marsh', 'Hank Purvis', 'The Okafor Family', 'Pastor Jim', 'Ruth Abernathy', 'Cody & Mae Lyle',
-  'Creekside Church', 'Bev Tolliver', 'Marcus Webb', 'Old Mill Apartments', 'Sheriff Dunn', 'Linda Faye Cobb',
-  'Hollow Creek School', 'Amos Kettle', 'Rosalind Pike', 'The Haddix Farm'];
+  'Earl & Joyce Whitt', 'Bev Tolliver', 'Marcus Webb', 'Wanda Sizemore', 'Sheriff Dunn', 'Linda Faye Cobb',
+  'Dale Fugate', 'Amos Kettle', 'Rosalind Pike', 'The Haddix Farm'];
 HC.ROADS = ['Hollow Creek Rd', 'Persimmon Ln', 'Old Quarry Rd', 'Tanyard Hill', 'Mill Branch Rd', 'Cedar Knob Way', 'Fox Run', 'Sawmill Ct'];
 
 // Job types
