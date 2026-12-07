@@ -1384,7 +1384,7 @@
     mower: () => ztMower({ col: '#2f7d32', dark: '#1f5c24', rim: '#f2c200', deck: 1.22, R: 0.34, Wt: 0.27, track: 0.56, len: 0.85, tan: '#2a2c2f' }),
   };
   const JD = { green: '#367c2b', yellow: '#f2c200' };
-  function dozerM(k, ripper) { // crawler dozer; k scales a D6-size machine (blade 3.6 m)
+  function dozerM(k, ripper) { // crawler dozer; k scales a 20 t machine (blade 3.6 m)
     const q = (v) => v * k, Q = (g, c, pos, scl, rot) => Pm(g, c, pos.map(q), scl.map(q), rot);
     const p = [];
     for (const z of [1.15, -1.15]) {
@@ -2228,7 +2228,7 @@
         Pm('box', '#c22', [-1.32, 1.0, 0.4], [0.03, 0.08, 0.1]), Pm('box', '#c22', [-1.32, 1.0, -0.4], [0.03, 0.08, 0.1]),
         Pm('box', '#e6eef3', [0.8, 1.35, 0.35], [0.04, 0.08, 0.12]), Pm('box', '#e6eef3', [0.8, 1.35, -0.35], [0.04, 0.08, 0.12])]);
     },
-    dozerS: () => dozerM(0.8, false), // D3 class: about 4 m with the blade
+    dozerS: () => dozerM(0.8, false), // compact 8 t: about 4 m with the blade
     dozerL: () => dozerM(1, true),
     harvesterBase: () => [
       ...[2.35, 1.25, -1.6, -2.7].flatMap((x) => [...wheelM(x, 0.66, 1.2, 0.66, 0.6, '#f2c200'), ...wheelM(x, 0.66, -1.2, 0.66, 0.6, '#f2c200')]),

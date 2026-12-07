@@ -13,7 +13,7 @@ HC.TREES = {
 };
 
 // Game version: co-op players must match (bump whenever the game changes)
-HC.VERSION = '2026.12.07-35';
+HC.VERSION = '2026.12.07-36';
 HC.MAP_VER = 4; // bump whenever the world layout changes (saves then park everything back at the yard)
 
 // Equipment. key = number key. fuel in units, use per second.
@@ -283,12 +283,12 @@ Object.assign(HC.EQUIP, {
     help: 'Small enough for the equipment trailer. E grabs three pieces at a time; hold left click on a stump to pull it (slower than the big excavator).',
   },
   dozerS: {
-    name: 'Compact Dozer (D3 class)', short: 'Dozer', move: 'tank', speed: 28, turn: 1.1, r: 20, mass: 8, heavy: true, blade: 28,
+    name: 'Compact Dozer (8 t)', short: 'Dozer', move: 'tank', speed: 28, turn: 1.1, r: 20, mass: 8, heavy: true, blade: 28,
     fuelCap: 120, fuelUse: 0.45, work: 0.6, wear: 0.03, price: 24000, repair: 12,
     help: 'Drive into logs, brush, rocks and stumps to shove them with the blade: push debris into one pile or straight to the trailer. Hold left click to cut the blade in and strip tall grass, mulch and brush down to dirt. Rides the lowboy.',
   },
   dozerL: {
-    name: 'Crawler Dozer (D6 class)', short: 'Big dozer', move: 'tank', speed: 30, turn: 0.9, r: 26, mass: 20, heavy: true, blade: 38, pushTrees: true,
+    name: 'Crawler Dozer (20 t)', short: 'Big dozer', move: 'tank', speed: 30, turn: 0.9, r: 26, mass: 20, heavy: true, blade: 38, pushTrees: true,
     fuelCap: 260, fuelUse: 0.8, work: 1.0, wear: 0.03, price: 48000, repair: 18,
     help: 'A full-size dozer with a 3.6 m blade. Shoves big piles and, with the blade down (left click), pushes over saplings, dead trees and small trees. Push over a keeper and you pay for it. Rides the lowboy.',
   },
@@ -434,7 +434,7 @@ HC.BLURB = {
   dumptruck: 'Single-axle dump truck, 18 units.', logtruck: 'Log truck with its own knuckleboom crane, 30 units of logs.',
   bucket: '60 ft bucket truck for trees over houses and lines.', semi: 'Road tractor for the lowboy and log trailer.',
   miniex: '3.5 t mini excavator. Grabs 3, pulls stumps, fits the equipment trailer.', dozerS: 'Compact dozer: shoves piles and strips ground.',
-  dozerL: 'D6-class dozer: big blade, pushes over small trees.', harvester: 'Fells, delimbs and cuts trees to length in one go.',
+  dozerL: '20 t crawler dozer: big blade, pushes over small trees.', harvester: 'Fells, delimbs and cuts trees to length in one go.',
   forwarder: 'Hauls 24 units of logs out of the woods.', fueltruck: 'Brings fuel to machines on the job with a hose.',
   dumptruck2: 'Tandem dump truck, 30 units.', semiHD: 'Tri-axle heavy-haul tractor for the biggest lowboy loads.',
   loader: 'Rubber-tire loader: scoops 10 off a dozer pile at once.', tractor: '110 hp tractor with a loader (6) and a rear hitch for the bush hog.',

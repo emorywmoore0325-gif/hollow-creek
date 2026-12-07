@@ -696,7 +696,7 @@
           HC.Game.buck(t, true);
           absorb.push(...S.lot.items.slice(before));
         }
-        // standing trees: the blade leans on the trunk until it goes over (big trees take longer, more so for the D3)
+        // standing trees: the blade leans on the trunk until it goes over (big trees take longer, more so for the compact dozer)
         for (const t of S.lot.trees) {
           if (t.state !== 'standing' || Math.abs(t.x - bx) > 50 || Math.abs(t.y - by) > 50 || !inBlade(t, t.trunkR + 4)) continue;
           const d = HC.TREES[t.type], toughness = (d.cut * t.s) / (spec().mass / 8);
