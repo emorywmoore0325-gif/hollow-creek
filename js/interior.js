@@ -102,12 +102,12 @@
       CURT = '#c9b89a'; const W = 10, D = 7, wl = M('#e8dfc8'); floor(g, W, D, '#b08a5a'); walls(g, W, D, wl, { door: { side: 'S', at: -1.5 } });
       wall(g, 1.0, -D / 2, 1.0, D / 2, wl, [{ at: 4.6, w: 1.0 }]); wall(g, 1.0, 0.4, W / 2, 0.4, wl, [{ at: 1.0, w: 0.9 }]);
       windowPane(g, -2.5, -D / 2 + 0.08, 1.4, true, glass); windowPane(g, 3.2, -D / 2 + 0.08, 1.2, true, glass);
-      rug(g, 2.6, 1.8, -2.6, 0.4, '#8a5a4a'); FURN.couch(g, -2.6, 1.6, 0, '#5a6a7a'); const tv = FURN.tv(g, -2.6, -0.9, 0); spot(-2.6, -0.3, 1.0, 'TV: switch it on or off', 'tv');
+      rug(g, 2.6, 1.8, -2.6, 0.4, '#8a5a4a'); FURN.couch(g, -2.9, 1.6, 0, '#5a6a7a'); /* its arm clears the path in from the front door */ const tv = FURN.tv(g, -2.6, -0.9, 0); spot(-2.6, -0.3, 1.0, 'TV: switch it on or off', 'tv');
       FURN.kitchen(g, -W / 2 + 0.2, -D / 2 + 0.4, 2.6, '#f2f0ea', '#5a5d60'); FURN.fridge(g, -1.7, -D / 2 + 0.45); spot(-1.7, -D / 2 + 1.2, 0.8, 'Fridge: grab a snack', 'snack');
-      FURN.table(g, -3.6, 2.4, 1.1, 0.8, '#9a7048', 2);
+      FURN.table(g, -4.3, -1.3, 1.1, 0.8, '#9a7048', 2); // eat-in corner by the kitchen, clear of the couch
       FURN.bed(g, 3.2, -1.9, 0, '#7a3a4a', 1.5); spot(3.2, -0.6, 1.1, 'Bed: sleep until morning', 'sleep'); box(g, 0.9, 0.8, 0.45, 4.4, 0, -3.0, M('#7a5a3a'));
       FURN.tub(g, 4.4, 1.9); FURN.toilet(g, 2.0, 3.1); spot(3.0, 2.0, 1.0, 'Bathroom: a hot shower (feel fresh)', 'shower');
-      FURN.fan(g, -2.6, 0.6); FURN.fan(g, 3.2, -1.6); FURN.dresser(g, 2.0, -3.1, 0); FURN.closet(g, 4.4, -0.1, 1.0); FURN.dishes(g, -3.6, 2.4); FURN.coatHooks(g, -3.4, D / 2 - 0.1, 0); FURN.tvStand(g, -2.6, -0.9); FURN.vase(g, -2.0, 0.92, -D / 2 + 0.25);
+      FURN.fan(g, -2.6, 0.6); FURN.fan(g, 3.2, -1.6); FURN.dresser(g, 2.0, -3.1, 0); FURN.closet(g, 4.4, -0.1, 1.0); FURN.dishes(g, -4.3, -1.3); FURN.coatHooks(g, -3.4, D / 2 - 0.1, 0); FURN.tvStand(g, -2.6, -0.9); FURN.vase(g, -2.0, 0.92, -D / 2 + 0.25);
       FURN.plant(g, 0.5, 3.0); FURN.lamp(g, -4.4, 1.6); FURN.art(g, -2.6, -D / 2 + 0.09, true, 1.0, '#5a8a6a'); FURN.art(g, 3.2, -D / 2 + 0.09, true, 0.7, '#9a6a4a'); FURN.art(g, -W / 2 + 0.09, 0.4, false, 0.7, '#4a6a9a');
       return { start: [-1.5, 2.8], door: [-1.5, D / 2 - 0.3], name: 'Starter house', tv };
     }
@@ -137,11 +137,11 @@
     const tv = FURN.tv(g, 0.8, -2.6, Math.PI / 2); spot(0.2, -2.6, 1.0, 'Big TV: the game is on', 'tv');
     FURN.kitchen(g, -W / 2 + 0.2, -D / 2 + 0.4, 3.2, '#2f3a44', '#e8e4dc'); FURN.fridge(g, -4.35, -D / 2 + 0.45); spot(-4.35, -D / 2 + 1.2, 0.8, 'Fridge: a cold drink', 'snack');
     box(g, 2.6, 0.9, 0.9, -6.2, 0, -1.8, M('#2f3a44')); box(g, 2.7, 0.05, 1.0, -6.2, 0.9, -1.8, M('#e8e4dc', { roughness: 0.3 }), false); for (const x of [-7.0, -6.2, -5.4]) cyl(g, 0.18, 0.7, x, 0, -1.0, M('#2a2b2d'), false);
-    FURN.pool(g, -5.0, 3.6); spot(-5.0, 2.4, 1.2, 'Pool table: rack \'em', 'pool'); FURN.shelf(g, -1.0, D / 2 - 0.3, 0, 1.8); FURN.mount(g, -7.85, 3.0, false);
-    FURN.desk(g, 1.5, 3.8, 0); spot(1.5, 3.0, 0.9, 'Office desk: save the game', 'save'); FURN.shelf(g, 0.0, 4.9, 0, 1.2); FURN.plant(g, 3.0, 4.8);
+    FURN.pool(g, -5.0, 3.6); spot(-5.0, 2.4, 1.2, 'Pool table: rack \'em', 'pool'); FURN.shelf(g, -6.6, D / 2 - 0.3, 0, 1.8); /* along the game-room wall, not across the front door */ FURN.mount(g, -7.85, 3.0, false);
+    FURN.desk(g, 1.5, 3.8, 0); spot(1.5, 3.0, 0.9, 'Office desk: save the game', 'save'); FURN.shelf(g, 0.7, 4.9, 0, 1.2); FURN.plant(g, 3.0, 4.8);
     FURN.bed(g, 6.0, -3.4, 0, '#2a3a4a', 1.9); spot(6.0, -2.0, 1.2, 'King bed: sleep until morning', 'sleep'); for (const x of [4.6, 7.4]) box(g, 0.5, 0.55, 0.45, x, 0, -4.3, M('#5a3e28'));
     FURN.tub(g, 7.2, 2.6); FURN.toilet(g, 5.0, 4.9); spot(6.4, 2.6, 1.1, 'Walk-in shower (feel fresh)', 'shower');
-    FURN.fan(g, -2.4, -2.4); FURN.fan(g, 6.0, -2.6); FURN.fan(g, -5.0, 3.4); FURN.dresser(g, 4.5, -0.1, 0, '#3a2a20'); FURN.dresser(g, 7.3, -0.1, 0, '#3a2a20'); FURN.closet(g, 7.6, -4.9, 0.8); FURN.rugRound(g, 1.5, 3.8, 1.1, '#3a4a5a'); FURN.coatHooks(g, -2.6, D / 2 - 0.1, 0); FURN.vase(g, -6.2, 0.95, -1.8); FURN.vase(g, -1.0, 1.85, D / 2 - 0.35); FURN.plant(g, -7.4, -4.6); FURN.plant(g, 2.9, -4.6); FURN.tvStand(g, 0.8, -2.6);
+    FURN.fan(g, -2.4, -2.4); FURN.fan(g, 6.0, -2.6); FURN.fan(g, -5.0, 3.4); FURN.dresser(g, 4.5, -0.1, 0, '#3a2a20'); FURN.dresser(g, 7.3, -0.1, 0, '#3a2a20'); FURN.closet(g, 7.6, -4.9, 0.8); FURN.rugRound(g, 1.5, 3.8, 1.1, '#3a4a5a'); FURN.coatHooks(g, -2.6, D / 2 - 0.1, 0); FURN.vase(g, -6.2, 0.95, -1.8); FURN.vase(g, -6.6, 1.85, D / 2 - 0.35); FURN.plant(g, -7.4, -4.6); FURN.plant(g, 2.9, -4.6); FURN.tvStand(g, 0.8, -2.6);
     FURN.lamp(g, -5.0, -0.6); FURN.lamp(g, 0.2, -4.6); FURN.art(g, 6.0, -D / 2 + 0.09, true, 1.4, '#3a4a5a'); FURN.art(g, -5.0, D / 2 - 0.09, true, 1.2, '#7a5a3a'); FURN.art(g, 3.42, -3.0, false, 0.9, '#5a7a6a'); FURN.art(g, -W / 2 + 0.09, -3.0, false, 1.0, '#8a6a4a');
     return { start: [-1.0, 4.6], door: [-1.0, D / 2 - 0.3], name: 'Country home', tv };
   }
@@ -251,5 +251,5 @@
   // draw the inside instead of the town while you're in
   const baseFrame = HC.Render.frame;
   HC.Render.frame = function (S) { if (active && scene) return frame(); return baseFrame.apply(this, arguments); };
-  HC.Interior = { enter, exit, isActive: () => !!active, _use: use, _keys: keys, _me: () => me, LAYOUTS, say, hold: (v) => { held = !!v; }, scene: () => scene };
+  HC.Interior = { _solidAt: (x, z, r) => solidAt(x, z, r), enter, exit, isActive: () => !!active, _use: use, _keys: keys, _me: () => me, LAYOUTS, say, hold: (v) => { held = !!v; }, scene: () => scene };
 })();
