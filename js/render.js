@@ -1758,8 +1758,9 @@
       Pm('box', '#f2c94c', [0.72, -0.5, 0], [0.76, 1.05, 0.76]), Pm('box', '#d9a92c', [0.72, 0.035, 0], [0.8, 0.05, 0.8]),
       Pm('box', '#2a2b2d', [0.72, 0.02, 0], [0.66, 0.02, 0.66]), // the liner's rim
       Pm('box', '#3a3b3d', [0.37, 0.12, 0], [0.08, 0.2, 0.3]), // upper controls on the bucket lip
-      ...personM('#d9f23a', '#ffffff', { arms: 'forward' }).map((q) => ({ ...q, pos: [q.pos[0] + 0.78 * MM, q.pos[1] - 0.92 * MM, q.pos[2]] })),
     ]),
+    // the climber: only in the bucket while the boom is set up (nobody rides up there down the road)
+    bucketClimber: () => build(personM('#d9f23a', '#ffffff', { arms: 'forward' }).map((q) => ({ ...q, pos: [q.pos[0] + 0.78 * MM, q.pos[1] - 0.92 * MM, q.pos[2]] }))),
     bucketLeg: () => build([Pm('box', COL.frame, [0, -0.5, 0], [0.16, 1.05, 0.16]), Pm('box', '#2b2c2e', [0, -1.04, 0], [0.42, 0.06, 0.42])]),
     semi: () => build([ // long-hood tractor with sleeper
       Pm('box', COL.black, [-0.3, 0.9, 0], [7.6, 0.3, 0.95]), ...truckCabM(3.9, '#1d3557', { hood: 2.0, cabL: 1.4, w: 2.4, hy: 1.35, cy: 1.45, ch: 1.6, sleeper: 1.8, stacks: true, semiHood: true, frontAxle: 3.0, wheelR: 0.52 }),
@@ -3905,10 +3906,11 @@
       grp.add(model(cache('bucketBase2', BIG_MODELS.bucketBase)));
       const tur = new THREE.Group(); tur.position.set(-3.3 * MM, 2.0 * MM, 0); tur.add(model(cache('bucketTurret', BIG_MODELS.bucketTurret))); grp.add(tur);
       const boom = new THREE.Group(); boom.position.set(0, 0.95 * MM, 0); boom.add(model(cache('bucketBoomLower', BIG_MODELS.bucketBoomLower))); tur.add(boom);
-      const up = new THREE.Group(); up.add(model(cache('bucketBoomUpper', BIG_MODELS.bucketBoomUpper))); boom.add(up);
+      const up = new THREE.Group(); up.position.x = 6.7 * MM; up.add(model(cache('bucketBoomUpper', BIG_MODELS.bucketBoomUpper))); boom.add(up); // built stowed (telescoped in), as the shop thumbnail and the yard show it
       const plat = new THREE.Group(); plat.add(model(cache('bucketPlatform', BIG_MODELS.bucketPlatform))); up.add(plat);
-      const legs = [1, -1].map((z) => { const g = new THREE.Group(); g.position.set(-4.0 * MM, 0.95 * MM, z * 1.12 * MM); g.add(model(cache('bucketLeg', BIG_MODELS.bucketLeg))); grp.add(g); return g; });
-      grp.userData.bk = { tur, boom, up, plat, legs }; grp.userData.noSeat = false;
+      const climber = model(cache('bucketClimber', BIG_MODELS.bucketClimber)); climber.visible = false; plat.add(climber);
+      const legs = [1, -1].map((z) => { const g = new THREE.Group(); g.position.set(-4.0 * MM, 0.95 * MM, z * 1.12 * MM); g.rotation.x = z * -2.85; g.add(model(cache('bucketLeg', BIG_MODELS.bucketLeg))); grp.add(g); return g; }); // outriggers folded up
+      grp.userData.bk = { tur, boom, up, plat, legs, climber }; grp.userData.noSeat = false;
     } else if (kk === 'miniskid' || HC.EQUIP[kk].base === 'miniskid') { // stand-on mini track loader: the skid's arms and grapple at about 2/3 size
       const inner = new THREE.Group(); inner.scale.setScalar(0.64);
       inner.add(model(cache('miniskidBase', BIG_MODELS.miniskidBase)));
@@ -4207,7 +4209,7 @@
       }
       if (o.userData.bk) { // the bucket truck's boom, from the sim (stowed if it has never been set up)
         const R = o.userData.bk, b = u.bk || { slew: 0, len: 6.7, elev: 0, out: 0 }, BK = HC.BUCKET || { pivot: [-3.3, 2.95] };
-        R.tur.rotation.y = -b.slew; R.boom.rotation.z = b.elev; R.up.position.x = b.len * MM; R.plat.rotation.z = -b.elev;
+        R.tur.rotation.y = -b.slew; R.boom.rotation.z = b.elev; R.up.position.x = b.len * MM; R.plat.rotation.z = -b.elev; R.climber.visible = !!b.on;
         R.legs.forEach((g, i) => { const z = i ? -1 : 1, e = HC.clamp(b.out || 0, 0, 1); g.rotation.x = z * -HC.lerp(2.85, 0.45, e); });
       }
       // load on a truck's own bed
