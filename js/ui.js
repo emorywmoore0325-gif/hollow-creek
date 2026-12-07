@@ -913,7 +913,7 @@
         <ul class="inv-lines">${lines.map((l) => `<li><span>${esc(l[0])}</span><b class="num">${esc(l[1])}</b></li>`).join('')}
           <li class="total"><span>Customer paid</span><b class="num">${HC.money(r.pay)}</b></li>
           ${r.tip ? `<li class="tip"><span>Tip: “Thanks, guys. Grab lunch on me.”</span><b class="num">+${HC.money(r.tip)}</b></li>` : ''}</ul>
-        ${pens ? `<h4>Damages you covered</h4><ul class="inv-lines">${pens}</ul>` : '<p class="clean">No damage on the property. The customer noticed.</p>'}
+        ${pens ? `<h4>Damages you covered</h4><ul class="inv-lines">${pens}</ul>` : `<p class="clean">No damage on the property.${r.ob.complete ? ' The customer noticed.' : ''}</p>`}
         <h4>Job costs and extras</h4>
         <ul class="inv-lines">
           <li><span>Logs sold at your yard</span><b class="num">${HC.money(S.logSales)}</b></li>
