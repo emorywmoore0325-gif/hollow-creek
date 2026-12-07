@@ -288,7 +288,7 @@
         { label: 'Push over the saplings', n: S.init.sap - sap, of: S.init.sap },
         { label: 'Grub out the brush', n: Math.max(0, S.init.br - br), of: S.init.br, left: br },
         { label: 'Pull the stumps', n: S.init.st - st, of: S.init.st },
-        { label: 'Pile the debris', n: loose ? 0 : 1, of: 1, left: loose },
+        { label: 'Pile the debris', n: loose || sap || st ? 0 : 1, of: 1, ...(sap || st ? {} : { left: loose }) }, // nothing to pile until it's knocked down and pulled out
       ];
     },
     storm_cleanup(S) {

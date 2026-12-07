@@ -94,7 +94,7 @@
       S.init = S.init || { stumps: Math.max(stumps, 1) };
       return [
         { label: 'Clear every tree in the tape', n: down, of: marked.length },
-        { label: 'Haul out the logs and brush', n: wood ? 0 : 1, of: 1, left: wood },
+        { label: 'Haul out the logs and brush', n: wood || down < marked.length ? 0 : 1, of: 1, ...(wood || down >= marked.length ? { left: wood } : {}) },
         { label: 'Pull or grind the stumps', n: Math.max(0, S.init.stumps - stumps), of: S.init.stumps, left: stumps },
         { label: 'Grade the house pad (dozer, blade down)', n: pad >= 0.9 ? 1 : 0, of: 1, left: Math.round((0.9 - Math.min(0.9, pad)) * 100) },
         { label: 'Gravel the driveway (quarry gravel)', n: drv >= 0.85 ? 1 : 0, of: 1, left: Math.round((0.85 - Math.min(0.85, drv)) * 100) },

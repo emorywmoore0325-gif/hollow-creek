@@ -720,7 +720,7 @@
         ob.list.map((o) => {
           if (o.note) return `<li class="meta"><span>${esc(o.label)}</span><b></b></li>`; // a tip, not a task
           const done = o.n >= o.of;
-          const cnt = o.left !== undefined ? (done ? 'done' : `${o.left} left`) : `${o.n}/${o.of}`;
+          const cnt = o.left !== undefined ? (done ? 'done' : o.left > 0 ? `${o.left} left` : 'next') : `${o.n}/${o.of}`; // 'next': waits on the step before it
           return `<li class="${done ? 'done' : ''} ${o.optional ? 'opt' : ''}"><i></i><span>${esc(o.label)}${o.optional ? ` (+${HC.money(o.bonus)} each)` : ''}</span><b>${cnt}</b></li>`;
         }).join('') +
         (HC.JOBS[S.job.type].disposal ? `<li class="meta"><span>Debris: ${esc(HC.DISPOSAL[HC.JOBS[S.job.type].disposal].short)}</span><b>${HC.JOBS[S.job.type].disposal === 'haul' ? 'fined if left' : ''}</b></li>` : '') +
