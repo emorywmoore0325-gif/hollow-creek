@@ -585,6 +585,16 @@
       if (wd < 2.4 && world.roadDist[i] > 1.7) h = HC.lerp(h, HC.lerp(-0.6, h, HC.clamp(wd / 2.4, 0, 1)), HC.clamp((world.roadDist[i] - 1.7) / 0.35, 0, 1)); // the road stays level all the way across a bridge
       hT[i] = h;
     }
+    // the commercial yards really are graded level: house pads and the creek easing could still tilt a corner by several metres,
+    // and a building on a slope hangs in the air off its high corner. Level each yard (and its sheds) to its centre, easing out over ~5 tiles.
+    const B = 5;
+    for (const r of world.yardRects || []) {
+      const cx = HC.clamp(Math.floor(r.gx + r.pw / 2), 0, W - 1), cy = HC.clamp(Math.floor(r.gy + r.ph / 2), 0, H - 1), hc = hT[cy * W + cx];
+      for (let y = Math.max(0, r.gy - B); y <= Math.min(H - 1, r.gy + r.ph - 1 + B); y++) for (let x = Math.max(0, r.gx - B); x <= Math.min(W - 1, r.gx + r.pw - 1 + B); x++) {
+        const dx = Math.max(r.gx - x, 0, x - (r.gx + r.pw - 1)), dy = Math.max(r.gy - y, 0, y - (r.gy + r.ph - 1)), t = HC.clamp(1 - Math.hypot(dx, dy) / B, 0, 1), i = y * W + x;
+        if (t > 0 && world.tiles[i] !== T.WATER) hT[i] = HC.lerp(hT[i], hc, t * t * (3 - 2 * t));
+      }
+    }
     world.hT = hT;
     world.WATER_Y = WATER_Y;
   }
