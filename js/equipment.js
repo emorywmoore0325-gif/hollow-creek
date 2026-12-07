@@ -509,11 +509,11 @@
         if (t) {
           const on = Object.values(S.units).filter((o) => o.on && o.on.id === t.id).map((o) => HC.EQUIP[o.kind].short).join(', ');
           bits.push(`Towing the ${HC.TRAILERS[t.kind].name.toLowerCase()}${U.isDump(t) ? ` (${t.load}/${HC.Game.trailerCap(t)})` : HC.TRAILERS[t.kind].deck ? ` (${on || 'empty'}${HC.TRAILERS[t.kind].payload ? ` · ${HC.deckLoad(S, t)}/${HC.TRAILERS[t.kind].payload} t` : ''})` : ''}. R drops it.`);
-        } else if (spec.tows) bits.push('No trailer.');
+        }
         const riders = Object.values(S.units).filter((o) => o.boarded === kind).map((o) => HC.EQUIP[o.kind].short);
         if (riders.length) bits.push(`Riding: ${riders.join(', ')}.`);
         bits.push(HC.Game.jobHint ? HC.Game.jobHint(u, S) : '');
-        return bits.join(' ');
+        return bits.filter(Boolean).join(' ');
       },
     };
   }
