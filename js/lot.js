@@ -10,7 +10,7 @@
       state: 'standing', marked: false, cut: 0, buck: 0,
       crownR: d.crown * TS * s, trunkR: d.trunk * Math.min(1.3, 0.7 + s * 0.4),
       len: d.height * TS * s, fallA: 0, fallT: 0, seed: Math.random() * 1000, damaged: false,
-      maple: type === 'maple' ? HC.pick(['#5c9b2f', '#d9822b', '#c4452d', '#7aa83a']) : null,
+      maple: type === 'maple' ? HC.pick(['#5c9b2f', '#4f8f2c', '#6aa63a', '#7aa83a', '#5c9b2f', '#6b3a34']) : null, // green through the summer (one in six a dark red-leaf variety); the fall colours come from the season
     };
   }
 

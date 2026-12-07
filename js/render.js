@@ -404,12 +404,26 @@
         const dark = HC.shade(base, -0.22), mid = HC.shade(base, -0.08), lite = HC.shade(base, 0.12);
         const top = len - cr * 0.95;
         parts.push(P('taper', bark, [0, top * 0.45, 0], [tr * 2, top * 0.9, tr * 2]));
-        for (let i = 0; i < 4; i++) { const a = i * 1.57 + r(); parts.push(P('cyl6', bark, [Math.cos(a) * cr * 0.28, top * 0.88, Math.sin(a) * cr * 0.28], [tr * 0.9, cr * 1.0, tr * 0.9], [Math.sin(a) * 0.75, 0, -Math.cos(a) * 0.75])); }
-        if (SEA === 'winter') { // bare limbs: twiggy branches, a dusting of snow
-          for (let i = 0; i < 9; i++) { const a = i * 0.7 + r(), h = top + (r() - 0.2) * cr * 0.8, l = cr * (0.6 + r() * 0.5);
-            parts.push(P('cyl6', bark, [Math.cos(a) * l * 0.4, h, Math.sin(a) * l * 0.4], [tr * 0.45, l, tr * 0.45], [Math.sin(a) * 1.0, 0, -Math.cos(a) * 1.0])); }
+        if (SEA === 'winter') { // bare: the trunk forks into upswept scaffold limbs, each splitting into thinner branches and twigs
+          const limb = (x0, y0, z0, a, tilt, len, w) => { // a cylinder from a base point, leaning 'tilt' from vertical toward heading a
+            const dx = Math.cos(a) * Math.sin(tilt), dz = Math.sin(a) * Math.sin(tilt), dy = Math.cos(tilt);
+            parts.push(P('cyl6', bark, [x0 + dx * len / 2, y0 + dy * len / 2, z0 + dz * len / 2], [w, len, w], [Math.sin(a) * tilt, 0, -Math.cos(a) * tilt]));
+            return [x0 + dx * len, y0 + dy * len, z0 + dz * len];
+          };
+          const nL = t.type === 'oak' ? 5 : 4;
+          for (let i = 0; i < nL; i++) {
+            const a = (i / nL) * 6.283 + r() * 0.6, tilt = (t.type === 'oak' ? 0.75 : 0.5) + r() * 0.3, L1 = cr * (0.75 + r() * 0.25);
+            const e1 = limb(0, top * 0.82, 0, a, tilt, L1, tr * 0.62);
+            for (let k = 0; k < 3; k++) {
+              const a2 = a + (k - 1) * 0.7 + (r() - 0.5) * 0.4, t2 = tilt * (0.6 + r() * 0.6), L2 = cr * (0.45 + r() * 0.3);
+              const f = 0.55 + k * 0.2, b = [e1[0] * f, top * 0.82 + (e1[1] - top * 0.82) * f, e1[2] * f];
+              const e2 = limb(b[0], b[1], b[2], a2, t2, L2, tr * 0.3);
+              for (let q = 0; q < 2; q++) limb(e2[0], e2[1], e2[2], a2 + (q ? 0.5 : -0.5), t2 * 0.8 + 0.2, cr * (0.18 + r() * 0.15), tr * 0.13); // twigs
+            }
+          }
           return build(parts);
         }
+        for (let i = 0; i < 4; i++) { const a = i * 1.57 + r(); parts.push(P('cyl6', bark, [Math.cos(a) * cr * 0.28, top * 0.88, Math.sin(a) * cr * 0.28], [tr * 0.9, cr * 1.0, tr * 0.9], [Math.sin(a) * 0.75, 0, -Math.cos(a) * 0.75])); }
         parts.push(P('ico', dark, [0, top - cr * 0.05, 0], [cr * 1.7, cr * 1.1, cr * 1.7]));
         const n = t.type === 'oak' ? 11 : 9;
         for (let i = 0; i < n; i++) {
