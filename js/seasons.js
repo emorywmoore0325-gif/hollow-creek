@@ -323,6 +323,17 @@
         if (lot.parking && world.zone) { const ry = y - Math.floor(world.zone.y / TS), rx = x - Math.floor(world.zone.x / TS); if (ry % 6 !== 2 && ry % 6 !== 3 && rx % 3 === 1) ut = T.LOTLINE; }
         world.snowUnder.set(i, ut);
       }
+      // a store lot opens straight onto the road: no roadside woods standing across its frontage
+      if (lot.parking && world.zone) {
+        const z = world.zone, cx = Math.floor((z.x + z.w / 2) / TS), road = (y) => world.tiles[y * world.w + cx] === T.ROAD;
+        let side = 0, gap = 0;
+        for (let k = 0; k < 8 && !side; k++) { gap = k; if (road(Math.floor((z.y + z.h) / TS) + k)) side = 1; else if (road(Math.floor(z.y / TS) - 1 - k)) side = -1; }
+        if (side && gap) {
+          const y0 = side > 0 ? z.y + z.h : z.y - gap * TS, y1 = side > 0 ? z.y + z.h + gap * TS : z.y;
+          const front = (o) => o.parcel !== p.id && o.x > z.x - TS && o.x < z.x + z.w + TS && o.y > y0 && o.y < y1;
+          world.trees = world.trees.filter((t) => !front(t)); world.bushes = world.bushes.filter((b) => !front(b)); world.stumps = world.stumps.filter((s) => !front(s));
+        }
+      }
       // nothing snows in under a roof: tiles under the house (or a garage) go back to what they were and aren't part of the job
       for (const [i, ut] of world.snowUnder) {
         const cx = (i % world.w + 0.5) * TS, cy = (Math.floor(i / world.w) + 0.5) * TS;
