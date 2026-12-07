@@ -189,6 +189,7 @@
   }
   function addSnow(W, x, y, n) {
     W.snowPiles = W.snowPiles || [];
+    { const q = HC.clearOfHouses(x, y, 6 + Math.sqrt(n) * 1.5, W); x = q.x; y = q.y; } // a windrow against the house heaps up beside the wall, not inside it
     const near = W.snowPiles.find((p) => HC.dist(p.x, p.y, x, y) < 12 + Math.sqrt(p.n) * 1.5);
     if (near) { near.n += n; near.x += (x - near.x) * 0.05; near.y += (y - near.y) * 0.05; } else W.snowPiles.push({ x, y, n });
   }
@@ -319,6 +320,11 @@
         let ut = T.ASPHALT ?? T.ROAD; // blacktop under the snow; a parking lot has rows of painted stalls
         if (lot.parking && world.zone) { const ry = y - Math.floor(world.zone.y / TS), rx = x - Math.floor(world.zone.x / TS); if (ry % 6 !== 2 && ry % 6 !== 3 && rx % 3 === 1) ut = T.LOTLINE; }
         world.snowUnder.set(i, ut);
+      }
+      // nothing snows in under a roof: tiles under the house (or a garage) go back to what they were and aren't part of the job
+      for (const [i, ut] of world.snowUnder) {
+        const cx = (i % world.w + 0.5) * TS, cy = (Math.floor(i / world.w) + 0.5) * TS;
+        if (world.houses.some((h) => cx > h.x - 4 && cx < h.x + h.w + 4 && cy > h.y - 4 && cy < h.y + h.h + 4)) { world.tiles[i] = ut === T.LOTLINE ? T.ASPHALT : ut; world.snowUnder.delete(i); }
       }
     }
     return r;

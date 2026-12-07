@@ -542,7 +542,7 @@
     if (S.stage !== 'travel' || !S.job) return;
     const p = HC.world.parcels.find((q) => q.id === S.job.parcel);
     const r = { x: p.x - TS * 2, y: p.y - TS * 4, w: p.w + TS * 4, h: p.h + TS * 8 };
-    if (Object.values(S.units).some((u) => !u.hidden && HC.inRect(u.x, u.y, r))) {
+    if (Object.values(S.units).some((u) => !u.hidden && !u.crewOut && HC.inRect(u.x, u.y, r))) {
       S.stage = 'onsite';
       HC.Audio.horn();
       toast(`On site for ${S.job.client}. The clock is running.`, 'good');
@@ -555,6 +555,7 @@
     const u = S.units[kind];
     const held = HC.Net && HC.Net.role === 'host' && HC.Net.heldBy(kind);
     if (held) { HC.Audio.deny(); return toast(`${held.name} is in the ${HC.EQUIP[kind].short.toLowerCase()}.`); }
+    if (u && u.crewOut) { HC.Audio.deny(); return toast(`The ${HC.EQUIP[kind].short.toLowerCase()} is out with the crew.`); }
     if (!u) {
       if (HC.EQUIP[kind]) { HC.Audio.deny(); toast(`You don't own the ${HC.EQUIP[kind].name} yet. Buy it from the shop (J).`); }
       return;
@@ -614,7 +615,7 @@
     let best = null, bd = 1e9;
     for (const k in S.units) {
       const m = S.units[k];
-      if (!HC.DRIVEN(k) || m.hidden) continue; // the host can climb in with a co-op friend and ride along
+      if (!HC.DRIVEN(k) || m.hidden || m.crewOut) continue; // the host can climb in with a co-op friend and ride along
       const d = HC.dist(p.x, p.y, m.x, m.y) - m.r;
       if (d < 40 && d < bd) { bd = d; best = m; }
     }
@@ -707,6 +708,19 @@
     }
     return hits;
   }
+  // anything that would end up inside a house (a log off a tree that came down on the roof, a heap of snow) is set
+  // down just outside the nearest wall instead, where you can get at it
+  HC.clearOfHouses = (x, y, pad = 6, lot) => {
+    const L = lot || (HC.session && HC.session.lot);
+    if (!L) return { x, y, moved: false };
+    for (let k = 0; k < 3; k++) {
+      const h = L.houses.find((q) => x > q.x - pad && x < q.x + q.w + pad && y > q.y - pad && y < q.y + q.h + pad);
+      if (!h) return { x, y, moved: k > 0 };
+      const dl = x - (h.x - pad), dr = h.x + h.w + pad - x, du = y - (h.y - pad), dd = h.y + h.h + pad - y, m = Math.min(dl, dr, du, dd);
+      if (m === dl) x = h.x - pad - 1; else if (m === dr) x = h.x + h.w + pad + 1; else if (m === du) y = h.y - pad - 1; else y = h.y + h.h + pad + 1;
+    }
+    return { x, y, moved: true };
+  };
   function land(t, S) {
     t.state = 'felled';
     t.landT = 0;
@@ -747,6 +761,9 @@
       S.lot.items.push({ id: HC.uid(), kind: 'brush', x: t.x + dx * (t.len - t.crownR * 0.6) + Math.cos(a) * r, y: t.y + dy * (t.len - t.crownR * 0.6) + Math.sin(a) * r,
         a: HC.rand(0, 6.28), size: HC.rand(0.9, 1.2), value: 0, seed: Math.random() * 99, parcel: t.parcel });
     }
+    let onRoof = 0;
+    for (let i = S.lot.items.length - n - nb; i < S.lot.items.length; i++) { const it = S.lot.items[i]; if (!it) continue; const q = HC.clearOfHouses(it.x, it.y, it.kind === 'log' ? 8 : 10); if (q.moved) { it.x = q.x; it.y = q.y; onRoof++; } }
+    if (onRoof && !quiet) toast(`${onRoof > 1 ? 'Pieces' : 'A piece'} of that tree came down on the house. Your crew pulled ${onRoof > 1 ? 'them' : 'it'} off the roof onto the lawn.`, 'warn');
     if (t.type !== 'sapling') S.lot.stumps.push({ id: HC.uid(), x: t.x, y: t.y, r: t.trunkR + 3, hp: 0, grind: d.grind * t.s, type: t.type, fromMarked: t.marked, parcel: t.parcel });
     t.state = 'gone';
     if (quiet) return;

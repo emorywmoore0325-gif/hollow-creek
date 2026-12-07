@@ -197,6 +197,8 @@
     else if ((j.type === 'timber_sale' || j.type === 'mech_harvest') && HC.TIMBER_BIDS) action = `<p class="small">Cruise value about <b>${HC.money(j.cruise)}</b> at the mill, plus ${HC.money(j.pay)} on completion. Highest bid wins the cutting rights; you pay it up front.</p><div class="job-actions">${HC.TIMBER_BIDS.map((b, i) => `<button class="btn ${i === 1 ? 'primary' : ''} bid-timber" data-job="${j.id}" data-i="${i}" ${C.money < Math.round(j.cruise * b.f / 50) * 50 ? 'disabled' : ''} title="About ${Math.round(b.odds * 100)}% chance to win">${b.label} bid ${HC.money(Math.round(j.cruise * b.f / 50) * 50)} (${Math.round(b.odds * 100)}%)</button>`).join('')}</div>`;
     else action = `<div class="job-actions"><button class="btn primary take" data-job="${j.id}">Accept ${HC.money(j.pay)}</button>
       ${j.countered ? '' : `<button class="btn counter" data-job="${j.id}" title="${HC.Game.counterOdds()}% chance they agree at your rating">Counter at ${HC.money(Math.round(j.pay * 1.2 / 10) * 10)}</button>`}</div>`;
+    const co = !locked && !missing.length && HC.Crew ? HC.Crew.offer(j) : null;
+    if (co) action += co.ok ? `<div class="job-actions"><button class="btn crew-send" data-job="${j.id}">${esc(co.text)}</button></div>` : `<p class="small crew-note">${esc(co.text)}</p>`;
     return `
       <article class="job ${j.lost || locked || missing.length ? 'disabled' : ''}" style="--jc:${jt.color}">
         <div class="job-top"><span class="job-type">${esc(jt.name)}</span><span class="job-no">WO-${1000 + (j.id % 9000)}</span></div>
@@ -241,7 +243,9 @@
     const booked = HC.Net && HC.Net.role && HC.Net.booked ? HC.Net.booked() : [];
     const bookedSec = booked.length && HC.Net.role ? `<section class="contracts"><h3 class="sec">Booked in town</h3><div class="jobs">${booked.map((j) => `<article class="job disabled" style="--jc:${(HC.JOBS[j.type] || {}).color || '#888'}"><div class="job-top"><span class="job-type">${esc((HC.JOBS[j.type] || {}).name || j.type)}</span><span class="job-no">${esc(j.who)}</span></div><h3>${esc(j.client)}</h3><p class="addr">${esc(j.address || '')} · ${HC.money(j.pay || 0)}${j.due ? ' · due ' + esc(HC.dueText(j)) : ''}</p><p class="lock">Booked by ${esc(j.who)}</p></article>`).join('')}</div></section>` : '';
     const conSec = cons.length ? `<section class="contracts"><h3 class="sec">State storm contracts</h3><div class="jobs">${cons.map(conCard).join('')}</div></section>` : '';
-    return `${active}${bookedSec}${conSec}
+    const out = HC.Crew ? HC.Crew.out() : [];
+    const crewSec = out.length ? `<section class="contracts"><h3 class="sec">Crew out on jobs</h3><ul class="crew-out">${out.map((cj) => `<li>${esc(HC.Crew.status(cj))}</li>`).join('')}</ul></section>` : '';
+    return `${active}${crewSec}${bookedSec}${conSec}
       <div class="board-note"><strong>Forecast:</strong> ${esc(w.name)}. ${esc(w.note || '')} New customers call in through the day.</div>
       <div class="jobs">${board.length ? board.map(jobCard).join('') : '<p class="empty">No calls right now. Give it an hour.</p>'}</div>`;
   }
@@ -480,6 +484,7 @@
   const ACT = {
     '.fill-salt'() { return HC.fillSalt(); },
     '.bid-timber'(d) { return HC.bidTimber(d.job, d.i); },
+    '.crew-send'(d) { const j = (HC.company.board || []).find((x) => x.id === +d.job); if (j) HC.Crew.send(j); return null; },
     '.take'(d) { const C = HC.company, j = (C.board || []).find((x) => x.id === +d.job); if (!j) return null; HC.Game.accept(j); return null; },
     '.counter'(d) {
       const C = HC.company, j = (C.board || []).find((x) => x.id === +d.job);
@@ -632,7 +637,7 @@
     bind('#b-title', () => { HC.Save.save(); hide(); HC.session = null; title(); });
     // shop and job buttons are named actions, so a co-op friend working for this company sends them to the host to run
     const act = (sel, close) => bind(sel, (el) => doAct(sel, { ...el.dataset }, close));
-    act('.take', true); act('.bid-timber', true); act('.fill-salt'); act('.counter'); act('#b-invoice', true); act('#b-switch', true);
+    act('.take', true); act('.crew-send', true); act('.bid-timber', true); act('.fill-salt'); act('.counter'); act('#b-invoice', true); act('#b-switch', true);
     bind('.bid', (el) => { const inp = screen.querySelector(`.bid-in[data-id="${el.dataset.id}"]`); doAct('.bid', { id: el.dataset.id, amt: inp ? inp.value : 0 }); });
     for (const sel of ['.buy-used', '.buy-eq', '.buy-tr', '.buy-more', '.buy-att', '.buy-pal', '.buy-mulch', '.buy-exp', '.buy-home', '.buy-winter', '.buy-quarry', '.buy-yard', '.buy-saw', '.buy-saw2', '.buy-can', '.buy-blower', '.fill-cans', '.svc', '.wear-oh', '.wear-haul', '.wear-scrap', '.buy-up', '.hire', '.fire', '.repair', '#b-repair-all', '#b-fuel-all']) act(sel);
     for (const sel of ['.sell-u', '.sell-t', '.sell-a']) bind(sel, (el) => armSell(el, () => { doAct(sel, { ...el.dataset }); return false; }));
@@ -758,6 +763,8 @@
       b.classList.toggle('on', b.dataset.k === S.active);
       b.classList.toggle('locked', !un);
       b.classList.toggle('stowed', !!un && (un.hidden || !!un.on));
+      b.classList.toggle('crewout', !!un && !!un.crewOut);
+      b.title = un && un.crewOut ? `${HC.EQUIP[b.dataset.k].name} (out with the crew)` : HC.EQUIP[b.dataset.k].name;
     });
   }
   function fleet() { return Object.keys(HC.EQUIP).filter((k) => HC.company.owned[k] && !HC.EQUIP[k].noUnit && !HC.EQUIP[k].hidden && HC.EQUIP[k].move !== 'tow' && HC.session && HC.session.units[k]); } // towed machines (chippers, splitter, processor) aren't something you drive

@@ -391,3 +391,7 @@ table.eq td:nth-child(2) { width: 45%; padding: 0 10px; }
 .job { transition: transform .12s, box-shadow .12s; }
 .job:not(.disabled):hover { transform: translateY(-2px); box-shadow: 0 8px 18px rgba(0, 0, 0, 0.18); }
 @media (max-width: 720px) { #h-obj { width: 230px; } #h-unit { width: 200px; } .slot { width: 54px; height: 50px; } }
+.slot.crewout { opacity: .4; border-style: dashed; filter: grayscale(.6); }
+.crew-out { margin: 0 0 14px; padding-left: 18px; font-size: 15px; line-height: 1.6; color: #efe9d8; }
+.crew-note { color: #6b6457; font-style: italic; }
+.btn.crew-send { background: #3d5a3a; color: #f3efe2; border-color: #2c4329; }

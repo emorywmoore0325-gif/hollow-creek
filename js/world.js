@@ -106,11 +106,23 @@
     const oy = p.y - (p.flip ? 2 * TS : 0), ox = p.x;
     const move = (o) => Object.assign(o, { parcel: p.id, x: o.x + ox, y: o.y + oy });
     for (const k of ['trees', 'items', 'stumps', 'bushes', 'houses', 'fences', 'plants']) for (const o of lot[k] || []) world[k].push(move(o));
+    // nothing of the job's sits inside a house: trees, stumps and shrubs there go, loose things are set down outside the wall
+    { const hs = world.houses.filter((h) => h.parcel === p.id), inH = (x, y, pad) => hs.some((h) => x > h.x - pad && x < h.x + h.w + pad && y > h.y - pad && y < h.y + h.h + pad);
+      if (hs.length) {
+        for (const k of ['trees', 'stumps', 'bushes', 'plants']) world[k] = world[k].filter((o) => o.parcel !== p.id || !inH(o.x, o.y, k === 'trees' ? (o.trunkR || 6) + 2 : 2));
+        for (const it of world.items) if (it.parcel === p.id && inH(it.x, it.y, 4) && HC.clearOfHouses) { const q = HC.clearOfHouses(it.x, it.y, 8, world); it.x = q.x; it.y = q.y; }
+      } }
     const r0 = p.flip ? 2 : 0;
     for (let y = r0; y < r0 + PH; y++) for (let x = 0; x < lot.w; x++) {
       const t = lot.tiles[y * lot.w + x], wx = p.gx + x, wy = p.gy + y - r0, cur = world.tile(wx, wy);
       if (t === T.ROAD || cur === T.ROAD || cur === T.WATER) continue;
       world.set(wx, wy, t);
+    }
+    // no leaves or snow under a roof
+    for (const h of world.houses) if (h.parcel === p.id) for (let ty = Math.floor(h.y / TS); ty <= Math.floor((h.y + h.h) / TS); ty++) for (let tx = Math.floor(h.x / TS); tx <= Math.floor((h.x + h.w) / TS); tx++) {
+      const cx = (tx + 0.5) * TS, cy = (ty + 0.5) * TS;
+      if (cx < h.x || cx > h.x + h.w || cy < h.y || cy > h.y + h.h) continue;
+      const t = world.tile(tx, ty); if (t === T.LEAVES || t === T.SNOW) world.set(tx, ty, t === T.SNOW ? (T.ASPHALT ?? T.GRAVEL) : T.GRASS);
     }
     // run the gravel drive out to the road
     const dx = Math.floor(lot.drive.x / TS) + p.gx;
