@@ -297,7 +297,7 @@
       <button class="btn buy-exp" ${C.money < EXP[lvl + 1].price ? 'disabled' : ''}>Level ${lvl + 1}: ${HC.money(EXP[lvl + 1].price)}</button></article>` : '';
     const homeCards = HC.Homes ? HC.Homes.listed().map((L) => { const mineH = C.home === L.parcel, old = HC.Homes.mine(), net = L.price - (old ? Math.round(old.price * 0.85) : 0);
       return `<article class="shop-item"><h4>${esc(L.name)} <span class="role">${esc(L.address)}</span></h4><p>${esc(L.blurb)} Walk up to the front door and press E to go inside and sleep.</p>${mineH ? '<span class="chip ok">Your home</span>' : `<button class="btn buy-home" data-id="${L.parcel}" ${C.money < net ? 'disabled' : ''}>Buy ${HC.money(L.price)}${old ? ` (${HC.money(net)} after selling yours)` : ''}</button>`}</article>`; }).join('') : '';
-    const yards = homeCards + expCard + quarryCard + HC.world.yards.filter((y) => !y.owned && !y.coop).map((y) => `<article class="shop-item"><h4>${esc(y.name)}</h4><p>${y.id === 'firewood' ? 'Out on Hemlock Hollow Rd: a fenced yard with a permanent firewood processor, a roadside firewood stand, debris storage, parking bays and a fuel pump. Bring logs, run them through the processor, and stock the stand.' : 'A fenced equipment yard with a pole shed, parking bays and a fuel pump on Fox Run, across town. Park, fuel and repair equipment there.'}</p>
+    const yards = homeCards + expCard + quarryCard + HC.world.yards.filter((y) => !y.owned && !y.coop && y.id !== 'home').map((y) => `<article class="shop-item"><h4>${esc(y.name)}</h4><p>${y.id === 'firewood' ? 'Out on Hemlock Hollow Rd: a fenced yard with a permanent firewood processor, a roadside firewood stand, debris storage, parking bays and a fuel pump. Bring logs, run them through the processor, and stock the stand.' : 'A fenced equipment yard with a pole shed, parking bays and a fuel pump on Fox Run, across town. Park, fuel and repair equipment there.'}</p>
       <button class="btn buy-yard" data-id="${y.id}" ${C.money < y.price ? 'disabled' : ''}>Buy ${HC.money(y.price)}</button></article>`).join('');
     const trade = HC.Game.sawTrade();
     const saws = Object.keys(HC.CHAINSAWS).map((id) => {
@@ -807,7 +807,7 @@
     if (W.scrapyard) PLACES.push([W.scrapyard, 'X', '#6a6f75', 'Hollow Creek Salvage · scrap worn-out machines']);
     if (W.supply) PLACES.push([W.supply, 'L', '#4f9a3c', 'Landscape supply · mulch, chips, firewood, pallets, rock salt']);
     if (W.quarry) PLACES.push([W.quarry, 'Q', '#7d8085', W.quarry.owned ? 'Your quarry · sells rock' : 'Quarry (for sale)']);
-    for (const y of W.yards) if (y.owned || !y.coop) PLACES.push([y, y.id === 'firewood' ? 'F' : y.id === (HC.Net && HC.Net.homeYard) || y.id === 'hq' ? 'H' : 'Y', y.owned ? '#f07a22' : '#9a8f78', y.owned ? y.name + ' (yours)' : y.name + ' (for sale)']);
+    for (const y of W.yards) if ((y.owned || !y.coop) && (y.id !== 'home' || y.owned)) PLACES.push([y, y.id === 'firewood' ? 'F' : y.id === (HC.Net && HC.Net.homeYard) || y.id === 'hq' ? 'H' : 'Y', y.owned ? '#f07a22' : '#9a8f78', y.owned ? y.name + ' (yours)' : y.name + ' (for sale)']);
     const badge = (o, ch, col) => { const x = (o.x + o.w / 2) * sx, y = (o.y + o.h / 2) * sy, r = (big ? 9 : 5.5) * (big ? dpr : 1);
       g.fillStyle = col; g.strokeStyle = '#fff'; g.lineWidth = big ? 2 * dpr : 1.2; g.beginPath(); g.arc(x, y, r, 0, 6.283); g.fill(); g.stroke();
       g.fillStyle = '#fff'; g.font = `800 ${Math.round(r * 1.25)}px "Work Sans", system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ch, x, y + 0.5); };
