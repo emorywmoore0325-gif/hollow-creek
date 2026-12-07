@@ -294,6 +294,9 @@
       feedable(i) { return i.kind === 'brush' || (takesLogs && i.kind === 'log'); },
       update(u, dt, S, active) {
         u.working = false; u.feed = null;
+        // you feed it on foot: stand at the infeed with your hands free and hold click (or select it, as before)
+        const me = S.units[S.active], free = me && !me.hidden && HC.EQUIP[me.kind].move === 'walk' && !(S.saws || []).some((q) => q.holder === me.kind) && !(HC.Blowers && HC.Blowers.held(me, S));
+        if (free && near(me, K2.infeed(u), 46)) { active = true; if (!mouseDown() && S.lot.items.some((i) => K2.feedable(i) && near(i, K2.infeed(u), 80))) HC.Game.hintOnce('At the chipper infeed: hold click to feed the brush in.'); }
         // pieces a machine dropped on the infeed get pulled through on their own
         const queued = S.lot.items.filter((i) => i.feedTo === u.kind);
         if (queued.length && canRun(u)) {

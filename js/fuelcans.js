@@ -54,4 +54,16 @@
     if (u && u.fuel <= 0 && runsOnFuel(u.kind) && cans().full > 0 && !u.stuck && !u.broken) return `Out of fuel. E: pour in one of your fuel cans (${cans().full} full).`;
     return baseHint.apply(this, arguments);
   };
+  // a towed machine (chipper, splitter, processor) tops up from the pump with the truck pulling it, now that you don't drive it
+  { const baseUpd = HC.Game.update;
+    HC.Game.update = function (dt) {
+      const r = baseUpd.apply(this, arguments), S = HC.session;
+      if (S && S.lot && S.lot.pumps) for (const k in S.units) {
+        const u = S.units[k], E = HC.EQUIP[u.kind]; if (!E || E.move !== 'tow' || !u.hitch) continue;
+        const t = S.units[u.hitch]; if (!t || Math.abs(t.v || 0) > 2 || t.fuel < U.fuelCap(t.kind) - 0.5 || u.fuel >= U.fuelCap(u.kind) - 0.5) continue;
+        if (S.lot.pumps.some((p) => HC.dist(p.x, p.y, t.x, t.y) < 76 && HC.World.yardAt(p.x, p.y)) && U.refuel(u, true)) HC.Game.toast(`Topped up the ${E.short.toLowerCase()} on the trailer hitch too.`);
+      }
+      return r;
+    };
+  }
 })();

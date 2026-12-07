@@ -3424,21 +3424,50 @@
   }
   // a blower: worn on the back (or in the hand), set down on the ground, or lying in a truck bed. Built in metres, facing +x.
   function blowerParts(kind, worn) {
-    const B = HC.BLOWERS[kind], col = B.color || '#3d6b8c', dk = HC.shade(col, -0.3), tube = '#e6e2d8', p = [];
+    const B = HC.BLOWERS[kind], col = B.color || '#e8752a', dk = HC.shade(col, -0.28), BK = '#1c1d1f', GR = '#b9bcbf', p = [];
+    // a corrugated stretch of hose: a dark core with ribs every few centimetres
+    const flex = (a, b, z, r) => { p.push(tubeM('#26272a', a, b, z, r)); const n = Math.max(3, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.045)); for (let i = 1; i < n; i++) { const t = i / n; p.push(tubeM('#38393c', [a[0] + (b[0] - a[0]) * (t - 0.012), a[1] + (b[1] - a[1]) * (t - 0.012)], [a[0] + (b[0] - a[0]) * (t + 0.012), a[1] + (b[1] - a[1]) * (t + 0.012)], z, r * 1.18)); } };
     if (B.pack) {
-      const ox = worn ? 0 : 0.42, oy = worn ? 0 : -0.62; // set down: the pack stands on its frame
-      p.push(Pm('box', '#232426', [-0.25 + ox, 1.12 + oy, 0], [0.05, 0.62, 0.38]), Pm('box', '#232426', [-0.36 + ox, 0.82 + oy, 0], [0.3, 0.04, 0.36]),
-        Pm('box', '#2e2f31', [-0.22 + ox, 1.2 + oy, 0.15], [0.04, 0.42, 0.05]), Pm('box', '#2e2f31', [-0.22 + ox, 1.2 + oy, -0.15], [0.04, 0.42, 0.05]), // straps
-        Pm('cyl', dk, [-0.44 + ox, 1.0 + oy, 0], [0.46, 0.2, 0.46], [0, 0, Math.PI / 2]), // fan scroll
-        Pm('box', col, [-0.46 + ox, 1.27 + oy, 0], [0.24, 0.28, 0.3]), Pm('box', HC.shade(col, 0.15), [-0.46 + ox, 1.42 + oy, 0], [0.2, 0.04, 0.26]), // engine cover
-        Pm('box', '#d9d3bb', [-0.4 + ox, 0.9 + oy, 0], [0.18, 0.1, 0.28]), Pm('cyl', '#1d1e20', [-0.58 + ox, 1.28 + oy, 0.1], [0.05, 0.06, 0.05], [0, 0, Math.PI / 2]));
-      if (worn) p.push(tubeM('#2a2b2d', [-0.4, 0.92], [0.05, 0.86], 0.26, 0.05), tubeM(tube, [0.05, 0.86], [0.95, 0.32], 0.3, 0.045), Pm('box', '#2a2b2d', [0.12, 0.9, 0.3], [0.14, 0.1, 0.06]), tubeM(HC.shade(tube, -0.15), [0.88, 0.36], [1.0, 0.29], 0.3, 0.04));
-      else p.push(tubeM('#2a2b2d', [0.0, 0.3], [0.25, 0.08], 0.22, 0.05), tubeM(tube, [0.25, 0.07], [1.2, 0.07], 0.28, 0.045));
-    } else { // handheld: motor body, top handle, straight tube
-      const oy = worn ? 0 : -0.73, ox = worn ? 0 : -0.2;
-      p.push(Pm('box', col, [0.2 + ox, 0.86 + oy, 0.3], [0.34, 0.2, 0.16]), Pm('cyl', dk, [0.12 + ox, 0.84 + oy, 0.3], [0.2, 0.17, 0.2], [Math.PI / 2, 0, 0]),
-        Pm('box', '#232426', [0.2 + ox, 1.0 + oy, 0.3], [0.22, 0.04, 0.04]), Pm('box', '#d9d3bb', [0.2 + ox, 0.76 + oy, 0.3], [0.2, 0.06, 0.12]));
-      p.push(worn ? tubeM(tube, [0.36, 0.84], [1.0, 0.36], 0.3, 0.04) : tubeM(tube, [0.36 + ox, 0.1], [1.05 + ox, 0.05], 0.3, 0.04));
+      // worn: the pack sits on the back (-x), the tube comes round the right hip and is held in the right hand
+      const ox = worn ? 0 : 0.5, oy = worn ? 0 : -0.76, X = (x) => x + ox, Y = (y) => y + oy, big = kind === 'b75' ? 1.12 : 1;
+      p.push(
+        Pm('box', BK, [X(-0.25), Y(1.16), 0], [0.07, 0.66, 0.42]), Pm('box', '#2c2d30', [X(-0.21), Y(1.16), 0], [0.03, 0.56, 0.34]), // padded backrest
+        Pm('box', BK, [X(-0.43), Y(0.79), 0], [0.4, 0.05, 0.44]), // base tray
+        Pm('box', '#111', [X(-0.3), Y(0.755), 0.17], [0.07, 0.03, 0.07]), Pm('box', '#111', [X(-0.58), Y(0.755), 0.17], [0.07, 0.03, 0.07]), Pm('box', '#111', [X(-0.3), Y(0.755), -0.17], [0.07, 0.03, 0.07]), Pm('box', '#111', [X(-0.58), Y(0.755), -0.17], [0.07, 0.03, 0.07]), // rubber feet
+        Pm('box', BK, [X(-0.36), Y(1.5), 0], [0.24, 0.04, 0.04]), // carry handle
+        // fan housing (scroll): a big grey drum with its axis fore-and-aft, the intake grille facing the back
+        Pm('cyl', GR, [X(-0.4), Y(1.12), 0.02], [0.5 * big, 0.17, 0.5 * big], [0, 0, Math.PI / 2]), Pm('cyl', HC.shade(GR, -0.12), [X(-0.4), Y(1.12), 0.02], [0.42 * big, 0.18, 0.42 * big], [0, 0, Math.PI / 2]),
+        Pm('box', GR, [X(-0.4), Y(0.93), 0.17], [0.15, 0.16, 0.14]), // the scroll's outlet throat, low on the right
+        // the engine behind it: orange shroud with louvres, air filter cover, white fuel tank, pull starter
+        Pm('box', col, [X(-0.6), Y(1.13), 0], [0.22, 0.36 * big, 0.3]), Pm('box', dk, [X(-0.6), Y(1.32 * big), 0], [0.2, 0.03, 0.27]),
+        ...[0, 1, 2, 3, 4].map((i) => Pm('box', '#2a2b2d', [X(-0.715), Y(1.02 + i * 0.055), 0], [0.01, 0.025, 0.22])),
+        Pm('box', '#2a2b2d', [X(-0.6), Y(1.18), 0.16], [0.14, 0.14, 0.02]), Pm('box', '#e8e4d8', [X(-0.6), Y(0.88), 0], [0.2, 0.12, 0.28]), Pm('box', '#cfc8ae', [X(-0.6), Y(0.95), 0.1], [0.05, 0.03, 0.05]),
+        Pm('box', BK, [X(-0.6), Y(1.2), -0.16], [0.07, 0.04, 0.03]), Pm('box', '#f2c200', [X(-0.6), Y(1.05), -0.153], [0.08, 0.05, 0.004]), // pull grip, a warning label
+        Pm('cyl', '#9aa0a6', [X(-0.66), Y(1.27), -0.08], [0.06, 0.12, 0.06], [Math.PI / 2, 0, 0])); // muffler guard
+      if (worn) {
+        p.push(Pm('box', BK, [-0.15, 1.42, 0.13], [0.2, 0.04, 0.05], [0, 0, -0.3]), Pm('box', BK, [-0.15, 1.42, -0.13], [0.2, 0.04, 0.05], [0, 0, -0.3]), // shoulder straps over the top...
+          Pm('box', BK, [0.13, 1.22, 0.13], [0.03, 0.36, 0.05], [0, 0, -0.15]), Pm('box', BK, [0.13, 1.22, -0.13], [0.03, 0.36, 0.05], [0, 0, -0.15]), Pm('box', '#2c2d30', [0.15, 1.22, 0], [0.02, 0.03, 0.26])); // ...down the chest, sternum strap
+        p.push(Pm('cyl', GR, [-0.4, 0.86, 0.24], [0.13, 0.1, 0.13]), Pm('cyl', '#55585c', [-0.32, 0.82, 0.27], [0.12, 0.08, 0.12], [0, 0, Math.PI / 2])); // swivel elbow
+        flex([-0.3, 0.82], [0.1, 0.78], 0.3, 0.05);
+        p.push(tubeM(BK, [0.1, 0.78], [1.12, 0.3], 0.31, 0.042), tubeM('#2a2b2d', [1.08, 0.32], [1.2, 0.27], 0.31, 0.05), // tube, flared nozzle
+          Pm('box', BK, [0.17, 0.86, 0.31], [0.05, 0.16, 0.05], [0, 0, -0.2]), Pm('box', col, [0.2, 0.93, 0.31], [0.06, 0.04, 0.06]), tubeM('#3a3b3d', [0.15, 0.95], [-0.25, 1.05], 0.28, 0.006)); // throttle grip, cable up to the pack
+      } else {
+        p.push(Pm('cyl', GR, [X(-0.4), Y(0.86), 0.24], [0.13, 0.1, 0.13]));
+        flex([X(-0.34), 0.06], [X(0.1), 0.06], 0.3, 0.05);
+        p.push(tubeM(BK, [X(0.1), 0.05], [X(1.15), 0.045], 0.3, 0.042), tubeM('#2a2b2d', [X(1.12), 0.045], [X(1.24), 0.05], 0.3, 0.05), Pm('box', BK, [X(0.18), 0.12, 0.3], [0.05, 0.14, 0.05]));
+      }
+    } else {
+      // handheld: orange engine body, a white fan housing and top handle, the long straight tube out the front. In the right hand.
+      const ox = worn ? 0 : -0.15, oy = worn ? -0.2 : -0.66, X = (x) => x + ox, Y = (y) => y + oy, z = 0.3, WH = '#eceae4'; // worn: the hand is on the top handle
+      p.push(Pm('box', col, [X(0.08), Y(0.83), z], [0.26, 0.2, 0.2]), Pm('box', dk, [X(0.08), Y(0.94), z], [0.22, 0.03, 0.18]),
+        ...[0, 1, 2].map((i) => Pm('box', '#2a2b2d', [X(-0.055), Y(0.78 + i * 0.045), z], [0.01, 0.022, 0.15])), // cooling louvres
+        Pm('cyl', WH, [X(0.24), Y(0.8), z], [0.27, 0.15, 0.27], [Math.PI / 2, 0, 0]), Pm('cyl', '#55585c', [X(0.24), Y(0.8), z - 0.08], [0.18, 0.01, 0.18], [Math.PI / 2, 0, 0]), // fan housing, intake grille
+        Pm('box', WH, [X(0.1), Y(0.7), z], [0.36, 0.04, 0.18]), // the base it stands on
+        Pm('box', WH, [X(0.0), Y(0.99), z], [0.04, 0.12, 0.05]), Pm('box', WH, [X(0.26), Y(0.99), z], [0.04, 0.12, 0.05]), Pm('box', WH, [X(0.13), Y(1.06), z], [0.3, 0.04, 0.05]), // top handle
+        Pm('box', BK, [X(0.13), Y(1.075), z], [0.14, 0.02, 0.055]), Pm('box', '#c22', [X(0.04), Y(1.04), z], [0.02, 0.03, 0.02]), // grip, stop switch
+        Pm('box', BK, [X(-0.06), Y(0.86), z + 0.11], [0.05, 0.03, 0.04])); // pull starter
+      p.push(worn ? tubeM(BK, [0.36, 0.59], [1.05, 0.2], z, 0.034) : tubeM(BK, [X(0.36), 0.12], [X(1.1), 0.035], z, 0.034));
+      p.push(worn ? tubeM('#2a2b2d', [1.02, 0.22], [1.1, 0.17], z, 0.04) : tubeM('#2a2b2d', [X(1.07), 0.04], [X(1.15), 0.035], z, 0.04));
     }
     return p;
   }

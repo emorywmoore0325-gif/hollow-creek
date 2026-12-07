@@ -344,9 +344,9 @@
     const snowCards = '';
     const CATS = [
       ['used', `Used (${ml.filter((l) => !l.sold).length})`, usedSec],
-      ['machines', 'Machines', `<div class="shop-grid">${keys.filter((k) => HC.EQUIP[k].move && HC.EQUIP[k].move !== 'car' && HC.EQUIP[k].move !== 'walk').map(card).join('')}</div>`],
+      ['machines', 'Machines', `<div class="shop-grid">${keys.filter((k) => HC.EQUIP[k].move && HC.EQUIP[k].move !== 'car' && HC.EQUIP[k].move !== 'walk' && HC.EQUIP[k].move !== 'tow').map(card).join('')}</div>`],
       ['trucks', 'Trucks', `<p class="small cat-note">Pickups come with no hitch. To fit a receiver hitch, gooseneck ball, lift kit, tyres or engine work, drive the truck into the equipment shed at any yard you own, stop, and press E.</p><div class="shop-grid">${trucks}</div>`],
-      ['trailers', 'Trailers', `<div class="shop-grid">${trl}</div>`],
+      ['trailers', 'Trailers', `<div class="shop-grid">${trl}${keys.filter((k) => HC.EQUIP[k].move === 'tow').map(card).join('')}</div>`], // chippers, the splitter and the processor are towed: they live with the trailers
       ['tools', 'Saws, blowers, attachments & snow gear', `<p class="small cat-note">${C.owned.saw ? 'Buy another of your saw so more than one of you can cut (co-op). Switching to a different model trades in your saws (40% of what one cost).' : 'You need a chainsaw to fell and buck trees. Climb out of the truck (F), then G picks it up.'}</p><div class="shop-grid">${saws}${HC.fuelCanCard ? HC.fuelCanCard() : ""}${HC.blowerCards ? HC.blowerCards() : ""}${tools.map(card).join('')}${snowCards}</div><p class="small cat-note">Snow gear: ${HC.seasonName ? esc(HC.seasonName()) + ', day ' + HC.seasonDay() + ' of ' + HC.SEASON_DAYS + '. ' : ''}Winter brings snow plowing and salting jobs. Rock salt is at the landscape supply pickup area (${HC.money(HC.SALT_PRICE || 16)} a unit): drive the spreader truck there and press E.</p>`],
       ['supply', 'Landscape supply', supplySec()],
       ['property', 'Homes & yards', yards ? `<div class="shop-grid">${yards}</div>` : '<p class="empty">You own every yard.</p>'],
@@ -760,7 +760,7 @@
       b.classList.toggle('stowed', !!un && (un.hidden || !!un.on));
     });
   }
-  function fleet() { return Object.keys(HC.EQUIP).filter((k) => HC.company.owned[k] && !HC.EQUIP[k].noUnit && !HC.EQUIP[k].hidden && HC.session && HC.session.units[k]); }
+  function fleet() { return Object.keys(HC.EQUIP).filter((k) => HC.company.owned[k] && !HC.EQUIP[k].noUnit && !HC.EQUIP[k].hidden && HC.EQUIP[k].move !== 'tow' && HC.session && HC.session.units[k]); } // towed machines (chippers, splitter, processor) aren't something you drive
   function distTo(S) {
     const p = HC.world.parcels.find((q) => q.id === S.job.parcel), t = S.units[S.active];
     if (!p || !t || !p.spawn) return 0;

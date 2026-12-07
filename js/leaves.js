@@ -11,11 +11,11 @@
 
   // ---------- the gear ----------
   HC.BLOWERS = {
-    b25: { name: 'Handheld leaf blower', spec: '25cc', price: 230, reach: 1.35, rate: 1.6, cone: 0.42, pack: false, color: '#4a6b3c',
+    b25: { name: 'Handheld leaf blower', spec: '25cc', price: 230, reach: 1.35, rate: 1.6, cone: 0.42, pack: false, color: '#e8752a',
       desc: 'A light handheld blower for decks, drives and small yards. Moves leaves about 4 m out; slow on a big lawn.' },
-    b50: { name: 'Backpack blower', spec: '52cc', price: 520, reach: 2.0, rate: 2.6, cone: 0.4, pack: true, color: '#3d6b8c',
+    b50: { name: 'Backpack blower', spec: '52cc', price: 520, reach: 2.0, rate: 2.6, cone: 0.4, pack: true, color: '#e8752a',
       desc: 'The everyday crew blower, worn on your back. About 6 m of reach and plenty of push for windrowing a lawn.' },
-    b75: { name: 'Commercial backpack blower', spec: '76cc', price: 790, reach: 2.6, rate: 3.7, cone: 0.38, pack: true, color: '#7a2f2a',
+    b75: { name: 'Commercial backpack blower', spec: '76cc', price: 790, reach: 2.6, rate: 3.7, cone: 0.38, pack: true, color: '#d2552a',
       desc: 'The biggest backpack made: about 8 m of reach, and it rolls wet, matted leaves into piles fast.' },
   };
   HC.TRAILERS.leafvac = { name: 'Leaf Vacuum Trailer (10" hose)', len: 34, r: 16, solid: true, price: 5800, leafvac: true };
