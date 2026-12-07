@@ -1010,6 +1010,13 @@
     for (let i = 0; i < (types.length ? 10 : 0); i++) { const j = HC.Game.makeJob(HC.pick(types), HC.Co.tier()); if (canDo(j)) return j; } // (the season can turn a call into something else)
     return null;
   }
+  // a call for work you'd need to buy something for: it shows on the board (locked, with what it needs) so you know what's out there
+  const gearLocked = (j) => !j.lost && !(j.tier > HC.Co.tier()) && !canDo(j);
+  function gearJob() {
+    const types = Object.keys(HC.JOBS).filter((t) => !(HC.JOBS[t].needs || []).every((k) => HC.ownsKind(k)));
+    for (let i = 0; i < (types.length ? 10 : 0); i++) { const j = HC.Game.makeJob(HC.pick(types), HC.Co.tier()); if (gearLocked(j)) return j; }
+    return null;
+  }
   function calls(S) {
     const C = HC.company;
     if (HC.Net && HC.Net.role === 'peer') return; // in co-op the host's board is everyone's board
@@ -1020,12 +1027,14 @@
     for (const j of C.board) { if (j.at == null || j.at > now) j.at = now; if (HC.JOBS[j.type]) j.needs = HC.JOBS[j.type].needs; } // (older saves: a call keeps up with what its kind of job needs)
     // calls you can't take don't wait long (they ring another outfit in a couple of hours); ones you can take keep two days
     const before = C.board.length;
-    C.board = C.board.filter((j) => now - j.at < (canDo(j) ? 2 * 24 * 60 : j.locked ? 24 * 60 : 150));
+    C.board = C.board.filter((j) => now - j.at < (canDo(j) ? 2 * 24 * 60 : j.locked ? 24 * 60 : 12 * 60));
     let fresh = [];
     // there are always at least three calls on the board that you can do with what you own
     while (C.board.filter(canDo).length < 3 && fresh.length < 3) { const j = doableJob(); if (!j) break; j.at = now; C.board.unshift(j); fresh.push(j); }
+    // ...and a few you'd need more gear for, so you can see what buying the next machine would open up
+    for (let n = 0; C.board.filter(gearLocked).length < 3 && n < 3; n++) { const j = gearJob(); if (!j) break; j.at = now; C.board.push(j); }
     // a full board: the oldest call you can't take goes first, otherwise simply the oldest (never one that just rang)
-    const trim = (max) => { while (C.board.length > max) { const nd = C.board.filter((j) => !canDo(j) && !fresh.includes(j)), pool = nd.length ? nd : C.board.filter((j) => !fresh.includes(j)); if (!pool.length) break; const old = pool.reduce((a, j) => (j.at < a.at ? j : a)); C.board = C.board.filter((j) => j !== old); } };
+    const trim = (max) => { while (C.board.length > max) { const gl = C.board.filter(gearLocked).length, nd = C.board.filter((j) => !canDo(j) && !fresh.includes(j) && (gl > 3 || !gearLocked(j))), pool = nd.length ? nd : C.board.filter((j) => !fresh.includes(j)); if (!pool.length) break; const old = pool.reduce((a, j) => (j.at < a.at ? j : a)); C.board = C.board.filter((j) => j !== old); } };
     trim(12);
     if (S.time >= S.nextCall) {
       S.nextCall = S.time + (C.board.filter(canDo).length < 5 ? HC.rand(35, 65) : HC.rand(70, 130));
