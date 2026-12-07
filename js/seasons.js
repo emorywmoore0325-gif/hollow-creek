@@ -267,8 +267,8 @@
 
   // ---------- new jobs: snow plowing (winter), leaf cleanup (fall) ----------
   Object.assign(HC.JOBS, {
-    snow_plowing: { name: 'Snow Plowing & Salting', color: '#7fa6c9', needs: ['truck'], disposal: 'place', blurb: 'Plow the parking area and drive (V-plow on a truck or a snow pusher on a machine), then salt the pavement with a spreader.' },
-    snow_lot: { name: 'Parking Lot Plowing', color: '#5f86b0', needs: ['truck'], disposal: 'place', blurb: 'A whole snowed-in parking lot: plow it (V-plow, or a snow pusher on a machine), push the piles to the edges, and salt it before it opens.' },
+    snow_plowing: { name: 'Snow Plowing & Salting', color: '#7fa6c9', needs: ['plowtruck'], disposal: 'place', blurb: 'Plow the parking area and drive (V-plow on a truck or a snow pusher on a machine), then salt the pavement with a spreader.' },
+    snow_lot: { name: 'Parking Lot Plowing', color: '#5f86b0', needs: ['plowtruck'], disposal: 'place', blurb: 'A whole snowed-in parking lot: plow it (V-plow, or a snow pusher on a machine), push the piles to the edges, and salt it before it opens.' },
     leaf_cleanup: { name: 'Fall Leaf Cleanup', color: '#c8742a', needs: ['mower'], disposal: 'place', blurb: 'Mulch the fallen leaves off the lawn with a mower.' },
   });
   HC.REQUESTS = HC.REQUESTS || {};

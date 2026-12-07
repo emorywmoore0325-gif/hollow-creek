@@ -211,7 +211,7 @@
         </dl>
         ${HC.jobMaterials && HC.jobMaterials(j).length ? `<p class="disposal"><b>Buy &amp; bring from the landscape supply:</b> ${HC.jobMaterials(j).map((m) => esc(m.text)).join(', ')} (about ${HC.money(HC.jobMaterials(j).reduce((a, m) => a + m.cost, 0))}, built into the price).</p>` : ''}
         ${jt.disposal ? `<p class="disposal"><b>Debris:</b> ${esc(HC.DISPOSAL[jt.disposal].text)}</p>` : ''}
-        <p class="needs">Needs: ${j.needs.map((k) => `<span class="chip ${HC.ownsKind(k) ? 'ok' : 'no'}">${esc(HC.ownsKind(k) && !C.owned[k] && k === 'skid' ? 'Skid/Mini' : HC.EQUIP[k].short)}</span>`).join(' ')}</p>
+        <p class="needs">Needs: ${j.needs.map((k) => `<span class="chip ${HC.ownsKind(k) ? 'ok' : 'no'}">${esc(HC.ownsKind(k) && !C.owned[k] && k === 'skid' ? 'Skid/Mini' : HC.EQUIP[k] && !HC.KIND_ALIAS[k] ? HC.EQUIP[k].short : HC.needLabel(k))}</span>`).join(' ')}</p>
         ${action}
       </article>`;
   }
@@ -267,8 +267,8 @@
       const again = own && (!e.noUnit || e.attachTo);
       const attN = e.attachTo && own ? (HC.session.attachments || []).filter((a) => a.kind === k).length : 0;
       const img = e.noUnit && !e.attachTo ? '' : HC.Render.thumb(k, false);
-      return `<article class="shop-item">${img ? `<img class="thumb" src="${img}" alt="${esc(e.name)}">` : ''}<h4>${esc(e.name)}${e.heavy ? ' <span class="role">Heavy</span>' : ''}</h4>
-        <p>${esc(HC.BLURB[k] || e.help)}</p>${HC.BLURB[k] ? `<details class="how"><summary>How to use</summary>${esc(e.help)}</details>` : ''}
+      return `<article class="shop-item${e.msrp > e.price ? ' on-sale' : ''}">${img ? `<img class="thumb" src="${img}" alt="${esc(e.name)}">` : ''}<h4>${esc(e.name)}${e.heavy ? ' <span class="role">Heavy</span>' : ''}</h4>
+        ${e.msrp > e.price ? `<p class="sale-tag">On sale today: ${Math.round((1 - e.price / e.msrp) * 100)}% off, was ${HC.money(e.msrp)}</p>` : ''}<p>${esc(HC.BLURB[k] || e.help)}</p>${HC.BLURB[k] ? `<details class="how"><summary>How to use</summary>${esc(e.help)}</details>` : ''}
         <div class="buy-row">${own ? `<span class="chip ok">Owned${count > 1 ? ' ×' + count : ''}</span>` : ''}${!own ? `<button class="btn buy-eq" data-k="${k}" ${C.money < e.price ? 'disabled' : ''}>Buy ${HC.money(e.price)}</button>` : again ? `<button class="btn ${e.attachTo ? 'buy-att' : 'buy-more'}" data-k="${k}" ${C.money < e.price ? 'disabled' : ''}>Buy another ${HC.money(e.price)}</button>${attN > 1 ? `<span class="small">You have ${attN}</span>` : ''}` : ''}</div></article>`;
     };
     const keys = Object.keys(HC.EQUIP).filter((k) => HC.EQUIP[k].price && (!HC.EQUIP[k].base || HC.EQUIP[k].shop));
@@ -299,14 +299,8 @@
     const saws = Object.keys(HC.CHAINSAWS).map((id) => {
       const c = HC.CHAINSAWS[id], mine = C.owned.saw && C.sawKind === id, cost = c.price - trade;
       const img = HC.Render.thumb('saw:' + id, false);
-      return `<article class="shop-item">${img ? `<img class="thumb" src="${img}" alt="${esc(c.name)}">` : ''}<h4>${esc(c.name)} <span class="role">${esc(c.spec)}</span></h4><p>${esc(c.desc)}</p>
+      return `<article class="shop-item${c.msrp > c.price ? ' on-sale' : ''}">${img ? `<img class="thumb" src="${img}" alt="${esc(c.name)}">` : ''}<h4>${esc(c.name)} <span class="role">${esc(c.spec)}</span></h4>${c.msrp > c.price ? `<p class="sale-tag">On sale today: ${Math.round((1 - c.price / c.msrp) * 100)}% off, was ${HC.money(c.msrp)}</p>` : ''}<p>${esc(c.desc)}</p>
         <div class="buy-row">${mine ? `<span class="chip ok">Your saw${(C.sawCount || 1) > 1 ? ' ×' + C.sawCount : ''}</span><button class="btn buy-saw2" ${C.money < c.price ? 'disabled' : ''}>Buy another ${HC.money(c.price)}</button>` : `<button class="btn buy-saw" data-id="${id}" ${C.money < cost ? 'disabled' : ''}>Buy ${HC.money(c.price)}${trade ? ` (${HC.money(cost)} with trade-in)` : ''}</button>`}</div></article>`;
-    }).join('');
-    const up = Object.keys(HC.UPGRADES).map((id) => {
-      const u = HC.UPGRADES[id], lv = HC.Co.level(id), max = u.prices.length, price = u.prices[lv];
-      const need = u.needs && !C.owned[u.needs];
-      return `<article class="shop-item"><h4>${esc(u.name)} <span class="lvl">${'■'.repeat(lv)}${'□'.repeat(max - lv)}</span></h4><p>${esc(u.desc)}</p>
-        ${lv >= max ? '<span class="chip ok">Maxed</span>' : need ? `<span class="chip no">Needs ${esc(HC.EQUIP[u.needs].short)}</span>` : `<button class="btn buy-up" data-id="${id}" ${C.money < price ? 'disabled' : ''}>Level ${lv + 1}: ${HC.money(price)}</button>`}</article>`;
     }).join('');
     const crew = Object.keys(HC.CREW).map((id) => {
       const c = HC.CREW[id], hired = C.crew[id];
@@ -342,20 +336,19 @@
     const usedCard = (L) => {
       const tr = L.k.startsWith('tr:'), img = HC.Render.thumb(tr ? L.k.slice(3) : L.k, tr), off = Math.round((1 - L.price / L.list) * 100);
       return `<article class="shop-item used${L.sold ? ' sold' : ''}">${img ? `<img class="thumb" src="${img}" alt="">` : ''}<h4>${esc(HC.Market.nameOf(L.k))} <span class="role">${off}% off</span></h4>
-        <p>${tr ? 'Used, sound deck and tyres.' : `${L.years} yr old · ${L.hours ? Math.round(L.hours).toLocaleString() + ' h · ' : ''}condition ${L.cond}%`}<br><span class="small">${esc(L.seller)}</span></p>
+        <p>${tr ? 'Used, sound deck and tyres.' : `${L.years} yr old · ${L.hours ? Math.round(L.hours).toLocaleString() + ' h · ' : ''}condition ${L.cond}%`}${L.mods && HC.Mods ? `<br><span class="small vm-used">Comes with: ${esc(HC.Mods.describe(L.mods, L.k))}</span>` : ''}<br><span class="small">${esc(L.seller)}</span></p>
         ${tr ? '' : `<div class="bar"><i style="width:${L.cond}%;background:${L.cond < 45 ? '#d9483b' : L.cond < 70 ? '#e0a82e' : '#4f9a3c'}"></i></div>`}
         <div class="buy-row">${L.sold ? '<span class="chip ok">Sold</span>' : `<button class="btn buy-used" data-id="${L.id}" ${C.money < L.price ? 'disabled' : ''}>Buy ${HC.money(L.price)}</button><span class="small was">new ${HC.money(L.list)}</span>`}</div></article>`;
     };
-    const usedSec = `<p class="small cat-note">Second-hand machines, trucks and trailers. They're cheaper, but come worn: the shop can repair them. New listings in ${Math.floor(left / 60)}h ${Math.round(left % 60)}m.</p><div class="shop-grid">${ml.map(usedCard).join('') || '<p class="empty">Nothing listed right now.</p>'}</div>`;
+    const usedSec = `<p class="small cat-note">Second-hand machines, trucks, trailers, implements, attachments and chainsaws. They're cheaper, but come worn: the shop can repair them. New listings in ${Math.floor(left / 60)}h ${Math.round(left % 60)}m.</p><div class="shop-grid">${ml.map(usedCard).join('') || '<p class="empty">Nothing listed right now.</p>'}</div>`;
     const snowCards = '';
     const CATS = [
       ['used', `Used (${ml.filter((l) => !l.sold).length})`, usedSec],
       ['machines', 'Machines', `<div class="shop-grid">${keys.filter((k) => HC.EQUIP[k].move && HC.EQUIP[k].move !== 'car' && HC.EQUIP[k].move !== 'walk').map(card).join('')}</div>`],
-      ['trucks', 'Trucks', `<div class="shop-grid">${trucks}</div>`],
+      ['trucks', 'Trucks', `<p class="small cat-note">Pickups come with no hitch. To fit a receiver hitch, gooseneck ball, lift kit, tyres or engine work, drive the truck into the equipment shed at any yard you own, stop, and press E.</p><div class="shop-grid">${trucks}</div>`],
       ['trailers', 'Trailers', `<div class="shop-grid">${trl}</div>`],
       ['tools', 'Saws, attachments & snow gear', `<p class="small cat-note">${C.owned.saw ? 'Buy another of your saw so more than one of you can cut (co-op). Switching to a different model trades in your saws (40% of what one cost).' : 'You need a chainsaw to fell and buck trees. Climb out of the truck (F), then G picks it up.'}</p><div class="shop-grid">${saws}${HC.fuelCanCard ? HC.fuelCanCard() : ""}${tools.map(card).join('')}${snowCards}</div><p class="small cat-note">Snow gear: ${HC.seasonName ? esc(HC.seasonName()) + ', day ' + HC.seasonDay() + ' of ' + HC.SEASON_DAYS + '. ' : ''}Winter brings snow plowing and salting jobs. Rock salt is at the landscape supply pickup area (${HC.money(HC.SALT_PRICE || 16)} a unit): drive the spreader truck there and press E.</p>`],
       ['supply', 'Landscape supply', supplySec()],
-      ['upgrades', 'Upgrades', `<div class="shop-grid">${up}</div>`],
       ['property', 'Homes & yards', yards ? `<div class="shop-grid">${yards}</div>` : '<p class="empty">You own every yard.</p>'],
       ['crew', 'Hire help', `<div class="shop-grid">${keys.filter((k) => HC.EQUIP[k].move === 'walk').map(card).join('')}${crew}</div>`],
       ['fleet', 'My equipment', null],
@@ -430,7 +423,7 @@
       for (const y of HC.world.yards) { y.owned = true; C.yards[y.id] = true; }
       HC.world.quarry.owned = true; C.yards.quarry = true;
       if ((C.yardLevel || 1) < 3) { C.yardLevel = 3; HC.World.upgradeHQ(HC.world, 3); HC.Render.yardChanged(); }
-      for (const id in HC.UPGRADES) C.upgrades[id] = HC.UPGRADES[id].prices.length;
+      if (HC.Mods) for (const k in C.owned) if (C.owned[k] && HC.Mods.isPickup(k)) { const m = HC.Mods.get(k); m.recv = true; m.gn = true; HC.Mods.apply(k); }
       for (const id in HC.CREW) C.crew[id] = true;
       if (C.sawKind !== 's120') { C.money += 2900; HC.Game.buySaw('s120'); }
       C.ratings = Array(10).fill(5); C.jobsDone = Math.max(C.jobsDone, 10);

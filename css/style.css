@@ -226,6 +226,8 @@ table.eq td:nth-child(2) { width: 45%; padding: 0 10px; }
 .sec { color: var(--paper); font: 800 20px var(--f-display); margin: 8px 0 0; }
 .shop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
 .shop-item { background: var(--paper); border-radius: 4px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 4px 0 #0f1e0c; min-width: 0; }
+.shop-item.on-sale { outline: 2px solid #c4372c; }
+.shop-item .sale-tag { margin: 0; font-weight: 700; color: #b02a20; font-size: 0.86em; }
 .shop-item h4 { margin: 0; font: 800 16px var(--f-display); display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
 .shop-item p { margin: 0; font-size: 13px; color: var(--ink-soft); flex: 1; }
 .shop-item .btn, .shop-item .chip { align-self: flex-start; }
@@ -300,6 +302,17 @@ table.eq td:nth-child(2) { width: 45%; padding: 0 10px; }
 .shop-item details.how summary { cursor: pointer; font-weight: 600; color: var(--ink); width: max-content; }
 .shop-item details.how[open] { padding-bottom: 4px; }
 .cat-note { color: var(--paper); margin: 0 0 8px; opacity: .85; }
+/* yard shop */
+.vm-shop .hub-body { display: flex; flex-direction: column; gap: 12px; }
+.vm-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; background: var(--paper); border-radius: 4px; padding: 10px 12px; font-size: 13px; color: var(--ink-soft); }
+.vm-stats b { color: var(--ink, #1b1b1b); }
+.vm-group h3 { margin: 0 0 6px; color: var(--paper); font: 800 15px var(--f-display); }
+.vm-opts { display: flex; flex-wrap: wrap; gap: 6px; }
+.vm-opt { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 140px; text-align: left; }
+.vm-opt .small { font-size: 11px; opacity: .8; }
+.vm-opt.on { outline: 2px solid #3c7a2c; }
+.vm-shop > .hub-body > .small { color: var(--paper); opacity: .85; margin: 0; }
+.shop-item .vm-used { color: #3c5a2c; font-weight: 600; }
 @media (max-width: 600px) { .shop-grid { grid-template-columns: 1fr 1fr; } .shop-cat { padding: 7px 11px; font-size: 13px; } }
 @media (max-width: 380px) { .shop-grid { grid-template-columns: 1fr; } }
 

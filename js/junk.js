@@ -30,7 +30,7 @@
 
   // ---------- the job ----------
   Object.assign(HC.JOBS, {
-    junk_removal: { name: 'Junk Removal', color: '#8a6a5a', needs: ['truck'], disposal: 'haul',
+    junk_removal: { name: 'Junk Removal', color: '#8a6a5a', needs: ['hauler'], disposal: 'haul',
       blurb: 'Clean out everything piled up in the marked area. Toss light junk into a dump trailer or truck by hand (E on foot), use a grapple for the heavy stuff. Metal sells at Hollow Creek Salvage; the rest goes to the county dump.' },
   });
   HC.REQUESTS = HC.REQUESTS || {};

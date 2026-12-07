@@ -54,12 +54,13 @@
       if (sink) u.sink = Math.max(0, sink - dt * (speed > 3 ? 0.7 : 0));
       return;
     }
-    const tracked = HC.isTracked(k), press = tracked ? 0.22 : spec.artic ? 0.7 : 1; // tracks spread the weight; big flotation tyres help some
+    const mods = HC.Mods ? HC.Mods.mud(k) : { press: 1, slip: 0, clear: 0 }; // yard-shop tyres and lift
+    const tracked = HC.isTracked(k), press = (tracked ? 0.22 : spec.artic ? 0.7 : 1) * (tracked ? 1 : mods.press); // tracks spread the weight; big flotation tyres help some
     const weight = Math.pow(mass / 8, 0.7);
     // a rolling machine settles to the rut depth the ground can hold it at; past about half a wheel down the tyres start
     // to slip, and slipping tyres dig. Backing out runs on the ruts it already packed, so it slips later.
     const settle = HC.clamp(soft * press * weight * 0.38, 0, 0.95);
-    const slipFrom = thr < 0 ? 0.8 : 0.6;
+    const slipFrom = Math.min(0.92, (thr < 0 ? 0.8 : 0.6) + (tracked ? 0 : mods.slip + mods.clear));
     const slip = !thr ? 0 : speed < 1.5 && sink > 0.3 ? 1 : HC.clamp((sink - slipFrom) / (1 - slipFrom), 0, 1);
     const spinning = slip > 0;
     let rate = (u.moving && sink < settle ? 0.06 : 0) + soft * press * weight * 0.16 * slip;

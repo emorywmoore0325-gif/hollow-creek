@@ -318,7 +318,7 @@
         const src = typeof p.g === 'string' ? GEO[p.g] : p.g;
         g = src.index ? src.toNonIndexed() : src.clone();
         // round shapes keep their smooth normals; faceted ones (foliage, rocks, hex posts) stay flat
-        if (!(p.g === 'cyl' || p.g === 'sph' || p.g === 'cone' || p.g === 'taper' || p.g === 'hcylz' || p.g === 'hshell' || p.g === 'fender' || p.g === 'fenderLip' || p.g === 'arch' || p.g === 'tyre')) g.computeVertexNormals();
+        if (!(p.smooth || p.g === 'cyl' || p.g === 'sph' || p.g === 'cone' || p.g === 'taper' || p.g === 'hcylz' || p.g === 'hshell' || p.g === 'fender' || p.g === 'fenderLip' || p.g === 'arch' || p.g === 'tyre')) g.computeVertexNormals();
         _e.set(p.rot[0], p.rot[1], p.rot[2]); _q.setFromEuler(_e);
         _m.compose(new THREE.Vector3(p.pos[0], p.pos[1], p.pos[2]), _q, new THREE.Vector3(p.scl[0], p.scl[1], p.scl[2]));
       }
@@ -3282,6 +3282,15 @@
     const h = sw.holder && S.units[sw.holder];
     sawObj.visible = !(h && h.hidden);
     const ho = h && unitObjs[sw.holder], rig = ho && ho.userData.rig;
+    const bedT = sw.bed && !h && S.units[sw.bed.u], bedO = bedT && unitObjs[sw.bed.u];
+    if (bedO && HC.ToolBed) { // lying in a truck bed: placed in the truck's own frame so it rides, tilts and bounces with it
+      const L = HC.ToolBed.local(sw.bed.u, sw.bed.slot || 0);
+      sawObj.visible = bedO.visible;
+      bedO.updateWorldMatrix(true, false);
+      sawObj.position.copy(bedO.localToWorld(new THREE.Vector3(L.along * MM, L.h * MM + 0.01, L.side * MM)));
+      sawObj.quaternion.copy(bedO.getWorldQuaternion(new THREE.Quaternion())); sawObj.rotateY(Math.PI / 2); // bar pointing across the bed
+      return;
+    }
     if (h && rig) { // in the right hand: carried by the side walking, both hands and the bar out front cutting
       rig.handR.updateWorldMatrix(true, false);
       const p = new THREE.Vector3(); rig.handR.getWorldPosition(p);
@@ -3411,21 +3420,43 @@
   const DUMPBOX = { dumptruck: { hinge: [-3.86, 1.38], parts: () => BIG_MODELS.dumptruckParts() }, dumptruck2: { hinge: [-4.72, 1.48], parts: () => BIG_MODELS.dumptruck2Parts() }, dumptruck3: { hinge: [-5.92, 1.5], parts: () => BIG_MODELS.dumptruck3Parts() },
     dump: { hinge: [-2.22, 0.74], parts: () => TRAILER_GEO.dumpParts() }, dump18: { hinge: [-2.22 * 1.2, 0.74], parts: () => TRAILER_GEO.dumpParts().map((q) => (q.wh ? q : Object.assign({}, q, { pos: [q.pos[0] * 1.2, q.pos[1], q.pos[2]], scl: [q.scl[0] * 1.2, q.scl[1], q.scl[2]] }))) }, gndump: { hinge: [-1.68, 0.95], parts: () => TRAILER_GEO.gndumpParts() }, chiptruck: { hinge: [-3.86, 1.2], parts: () => BIG_MODELS.chiptruckParts() }, chiptruck2: { hinge: [-5.11, 1.2], parts: () => BIG_MODELS.chiptruck2Parts() } };
   // the inside of each dump box (metres, in the body's frame): rear and front of the box, floor height, half-width
-  const LOAD_BOX = { dump: [-2.1, 2.1, 0.84, 0.9], dump2: [-2.1, 2.1, 0.84, 0.9], dump18: [-2.55, 2.55, 0.84, 0.9], gndump: [-1.55, 4.35, 1.13, 1.02],
-    dumptruck: [-3.75, -0.45, 1.46, 0.95], dumptruck2: [-4.6, -0.15, 1.56, 1.0], dumptruck3: [-5.8, -0.2, 1.58, 1.02] };
+  const LOAD_BOX = { dump: [-2.1, 2.1, 0.84, 0.9, 0.6], dump2: [-2.1, 2.1, 0.84, 0.9, 0.6], dump18: [-2.55, 2.55, 0.84, 0.9, 0.6], gndump: [-1.55, 4.35, 1.13, 1.02, 0.6],
+    dumptruck: [-3.76, 0.56, 1.53, 1.1, 0.95], dumptruck2: [-4.6, 0.3, 1.63, 1.13, 1.2], dumptruck3: [-5.84, 0.3, 1.68, 1.15, 1.4] }; // rear, front, floor, half-width, wall height (m)
+  // the surface of a load of loose material in a box: its fill level, a crown down the middle (heaped above the sides when
+  // it's overloaded), easing down where it settled against the walls, and a little unevenness from the bucket loads
+  function heapH(x, z, x0, x1, fy, hw, depth, g, seed) {
+    const u = (x - x0) / (x1 - x0) * 2 - 1, v = z / hw; // -1..1 along and across
+    const level = fy + 0.06 + depth * Math.min(1, g) * 0.82;
+    const crown = (0.08 + g * 0.42) * (1 - u * u * 0.85) * (1 - v * v);
+    const wall = Math.max(0, 1 - Math.min(1 - Math.abs(u), 1 - Math.abs(v)) * 9) * 0.06; // a slight dip where it slid down the walls
+    const n = Math.sin(x * 3.1 + seed) * Math.cos(z * 4.3 + seed * 0.7) * 0.03 + Math.sin(x * 7.7 + z * 5.9 + seed * 1.3) * 0.015;
+    return level + crown - wall + n * (0.4 + g);
+  }
+  function heapGeo(x0, x1, fy, hw, depth, g, seed) {
+    const NX = 22, NZ = 10, pos = [], idx = [];
+    for (let i = 0; i <= NX; i++) for (let k = 0; k <= NZ; k++) {
+      const edge = i === 0 || k === 0 || i === NX || k === NZ; // the outer ring meets the walls a little low, where the material slid down them
+      const x = x0 + (x1 - x0) * HC.clamp(edge ? i / NX : (i - 0.5) / (NX - 1) * 0.98 + 0.01, 0, 1), z = -hw + 2 * hw * HC.clamp(edge ? k / NZ : (k - 0.5) / (NZ - 1) * 0.98 + 0.01, 0, 1);
+      pos.push(x, heapH(x, z, x0, x1, fy, hw, depth, g, seed) - (edge ? 0.05 : 0), z);
+    }
+    for (let i = 0; i < NX; i++) for (let k = 0; k < NZ; k++) { const a = i * (NZ + 1) + k, b = a + NZ + 1; idx.push(a, a + 1, b, b, a + 1, b + 1); }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+    return geo;
+  }
   // a load as it really sits in a dump box: a heap, high in the middle, of the actual pieces (logs lengthwise, brush tangled, root balls, rocks)
   function loadHeap(cargo, box, cap) {
     const [x0, x1, fy, hw] = box, L = x1 - x0, mid = (x0 + x1) / 2, p = [], f = Math.min(1, cargo.length / Math.max(1, cap));
     const bulk = cargo.filter((c) => c.kind === 'mulch' || c.kind === 'chips' || c.kind === 'gravel');
-    if (bulk.length) { // a mound of mulch or chips
-      const col = bulk.every((c) => c.kind === 'chips') ? '#c9a26a' : bulk.every((c) => c.kind === 'gravel') ? '#a39c8e' : '#3a2618', g = bulk.length / Math.max(1, cap), h = 0.12 + g * 1.1;
-      p.push(Pm('box', col, [mid, fy + h / 2, 0], [L * 0.98, h, hw * 1.96]));
-      // a lumpy heaped top: overlapping low mounds, then loose clumps scattered over them (no smooth dome)
-      const rr = rnd(bulk.length * 31 + 5), mh = 0.12 + g * 0.45;
-      for (let m = 0; m < 5; m++) { const mx = x0 + L * (0.14 + m * 0.18) + (rr() - 0.5) * 0.3, mz = (rr() - 0.5) * hw * 0.5, sc = 1 - Math.abs(m - 2) * 0.18;
-        p.push(Pm('ico0', HC.shade(col, (rr() - 0.5) * 0.08), [mx, fy + h - 0.02, mz], [L * 0.3, mh * sc * 2, hw * 1.6 * sc], [0, rr() * 3, 0])); }
-      for (let m = 0; m < 22; m++) { const mx = x0 + 0.25 + rr() * (L - 0.5), mz = (rr() * 2 - 1) * (hw - 0.2), up = mh * (1 - Math.abs(mx - mid) / (L * 0.6)) * (1 - Math.abs(mz) / (hw * 1.4));
-        p.push(Pm('ico0', HC.shade(col, (rr() - 0.5) * 0.16), [mx, fy + h + up * 0.9, mz], [0.16 + rr() * 0.14, 0.1 + rr() * 0.08, 0.16 + rr() * 0.14], [rr() * 3, rr() * 3, 0])); }
+    if (bulk.length) { // loose material heaped the way it lands in a box: level-ish, crowned down the middle, settled against the walls
+      const col = bulk.every((c) => c.kind === 'chips') ? '#c9a26a' : bulk.every((c) => c.kind === 'gravel') ? '#a39c8e' : '#3a2618', g = Math.min(1.15, bulk.length / Math.max(1, cap));
+      const depth = box[4] || 0.6, rr = rnd(bulk.length * 31 + 5);
+      p.push({ g: heapGeo(x0, x1, fy, hw, depth, g, bulk.length), color: col, pos: [0, 0, 0], scl: [MM, MM, MM], rot: [0, 0, 0], smooth: true, eq: true }); // (built in metres, like Pm parts)
+      const top = (x, z) => heapH(x, z, x0, x1, fy, hw, depth, g, bulk.length);
+      for (let m = 0; m < Math.round(6 + g * 12); m++) { // a few flat clumps, a shade lighter or darker, half buried in the surface
+        const mx = x0 + 0.25 + rr() * (L - 0.5), mz = (rr() * 2 - 1) * (hw - 0.2), sz = 0.08 + rr() * 0.12;
+        p.push(Pm('ico0', HC.shade(col, (rr() - 0.5) * 0.12), [mx, top(mx, mz) - sz * 0.22, mz], [sz * 1.8, sz * 0.45, sz * 1.5], [0, rr() * 3, 0]));
+      }
     }
     const pieces = cargo.filter((c) => c.kind !== 'mulch' && c.kind !== 'chips' && c.kind !== 'gravel');
     const perLayer = Math.max(4, Math.round(L * hw * 1.4));
@@ -3745,6 +3776,24 @@
       const pa = R0.cable.geometry.attributes.position; pa.setXYZ(0, _rbA.x, _rbA.y, _rbA.z); pa.setXYZ(1, _rbB.x, _rbB.y, _rbB.z); pa.needsUpdate = true; R0.cable.geometry.computeBoundingSphere(); R0.cable.visible = true;
     } else if (R0.cable) R0.cable.visible = false;
   }
+  // yard-shop stance: a lift kit (front and rear set on their own) raises and pitches the whole truck, body, bed and load
+  // together; the wheels are moved back down so the tyres stay on the ground, and taller tyres grow and lift it too
+  function stance(o, k) {
+    const v = HC.Mods && HC.Mods.visual(k), sig = v ? v.lf + '|' + v.lr + '|' + v.s : '';
+    let st = o.userData.stance;
+    if (st && st.sig === sig) return st;
+    st = o.userData.stance = { sig, lift: 0, pitch: 0 };
+    const wh = []; o.traverse((n) => { if (n.userData.wheel) wh.push(n); });
+    if (!wh.length) return st;
+    for (const w of wh) { const W = w.userData.wheel; if (W.r0 === undefined) { W.r0 = W.r; W.y0 = w.position.y; } }
+    const lf = v ? v.lf * MM : 0, lr = v ? v.lr * MM : 0, s = v ? v.s : 1;
+    const xs = wh.map((w) => w.position.x), xf = Math.max(...xs), xr = Math.min(...xs), span = xf - xr;
+    const grow = (s - 1) * wh.reduce((a, w) => a + w.userData.wheel.y0, 0) / wh.length;
+    const L = (x) => grow + (span > 0.05 ? lr + (lf - lr) * (x - xr) / span : (lf + lr) / 2);
+    st.lift = L(0); st.pitch = span > 0.05 ? Math.atan2(lf - lr, span) : 0;
+    for (const w of wh) { const W = w.userData.wheel; w.scale.setScalar(s); w.position.y = W.y0 * s - L(w.position.x); W.r = W.r0 * s; }
+    return st;
+  }
   let syncDt = 0, syncLast = 0;
   function syncUnits(S) {
     { const now = performance.now(); syncDt = syncLast ? Math.min(0.05, (now - syncLast) / 1000) : 0; syncLast = now; }
@@ -3776,6 +3825,7 @@
       groundTilt(o, u.x, u.y, u.a, u.r || 14, lift > 0 || !!u.boarded);
       if (u.sink && !lift && !u.boarded) o.position.y -= u.sink * (HC.isTracked(k) ? 0.3 : 0.5) * MM; // settled into the mud: down to the axles before it's stuck
       if (rbPitch !== null) { o.rotation.z = rbPitch; o.rotation.x = 0; o.userData.tp = rbPitch; o.userData.tr = 0; }
+      if (HC.Mods && HC.Mods.isTruck(k)) { const st = stance(o, k); o.position.y += st.lift; o.rotation.z += st.pitch; }
       if (o.userData.rb) rollbackAnim(o, u, S);
       winterGear(o, k);
       if (o.userData.arms) {

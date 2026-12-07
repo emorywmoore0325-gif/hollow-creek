@@ -26,7 +26,8 @@
   // ---------- movement physics ----------
   // ground the unit is on: slows tracks and tyres in tall grass, mud and fresh mulch
   // sunk into mud: a machine down in its ruts pushes a wall of mud ahead of it, and slipping tyres barely move it at all
-  const groundFactor = (u, wheeled) => groundBase(u, wheeled) * (1 - 0.5 * (u.sink || 0)) * (1 - 0.7 * (u.slipF || 0));
+  // (mud-terrain and all-terrain tyres from the yard shop grip better off the pavement)
+  const groundFactor = (u, wheeled) => { let g = groundBase(u, wheeled); if (wheeled && g < 1 && HC.Mods) g = Math.min(1, g * HC.Mods.offroad(u.kind)); return g * (1 - 0.5 * (u.sink || 0)) * (1 - 0.7 * (u.slipF || 0)); };
   function groundBase(u, wheeled) {
     const t = HC.Lot.tile(HC.session.lot, u.x, u.y);
     const wet = HC.session.weather.wet;
@@ -250,7 +251,7 @@
     }
     if (HC.TRAILERS[best.kind].gooseneck && HC.hasVbox && HC.hasVbox(u.kind)) return HC.Game.toast('The V-box spreader sits over the gooseneck ball. Unhook the V-box first (Q).', 'warn');
     if (HC.TRAILERS[best.kind].gooseneck && HC.deckLoad(S, u, true) > 0) return HC.Game.toast('Clear the truck bed first: the gooseneck ball is in there.', 'warn');
-    if (HC.TRAILERS[best.kind].gooseneck && !HC.EQUIP[HC.baseOf(u.kind)].gooseneck) return HC.Game.toast(`The ${HC.TRAILERS[best.kind].name.toLowerCase()} needs a gooseneck ball in the bed: the flatbed pickups and the dually pull it.`, 'warn');
+    if (HC.TRAILERS[best.kind].gooseneck && !HC.EQUIP[u.kind].gooseneck) return HC.Game.toast(`The ${HC.TRAILERS[best.kind].name.toLowerCase()} needs a gooseneck ball in the bed: the flatbed pickups and the dually pull it.`, 'warn');
     if (HC.TRAILERS[best.kind].heavy && !HC.EQUIP[HC.baseOf(u.kind)].heavyHaul) return HC.Game.toast('The lowboy is too heavy for this truck. The semi or the heavy-haul tractor pulls it.', 'warn');
     best.hitch = u.kind;
     HC.Audio.pick();

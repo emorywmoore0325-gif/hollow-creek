@@ -124,7 +124,7 @@
   function buySaw(id) {
     const S = HC.session, C = HC.company, spec = HC.CHAINSAWS[id];
     if (!spec || C.sawKind === id) return false;
-    const trade = C.owned.saw && C.sawKind ? Math.round(HC.CHAINSAWS[C.sawKind].price * 0.4 / 10) * 10 : 0;
+    const trade = C.owned.saw && C.sawKind ? Math.round((HC.CHAINSAWS[C.sawKind].msrp || HC.CHAINSAWS[C.sawKind].price) * 0.4 / 10) * 10 : 0;
     if (C.money < spec.price - trade) return false;
     C.money -= spec.price - trade;
     C.sawKind = id; C.owned.saw = true; C.cond.saw = 100;
@@ -133,7 +133,7 @@
     toast(`Bought the ${spec.name.toLowerCase()} (${spec.spec})${trade ? `, ${HC.money(trade)} off for your old saw` : ''}. It's with you: climb out (F) and press G to hold it.`, 'good');
     return true;
   }
-  const sawTrade = () => (HC.company.owned.saw && HC.company.sawKind ? Math.round(HC.CHAINSAWS[HC.company.sawKind].price * 0.4 / 10) * 10 : 0);
+  const sawTrade = () => (HC.company.owned.saw && HC.company.sawKind ? Math.round((HC.CHAINSAWS[HC.company.sawKind].msrp || HC.CHAINSAWS[HC.company.sawKind].price) * 0.4 / 10) * 10 : 0);
   function buyTrailer(kind) {
     const C = HC.company;
     let id = kind;
@@ -144,7 +144,7 @@
   }
 
   // ---------- selling equipment back: about half the list price, less for worn machines ----------
-  const listPrice = (k) => HC.EQUIP[k].price || HC.EQUIP[HC.baseOf(k)].price || 0;
+  const listPrice = (k) => HC.EQUIP[k].msrp || HC.EQUIP[k].price || HC.EQUIP[HC.baseOf(k)].msrp || HC.EQUIP[HC.baseOf(k)].price || 0; // (the regular price, not a sale price)
   function resaleValue(k) { const c = HC.company.cond[k] ?? 100; return Math.round((listPrice(k) * 0.55 * (0.45 + 0.55 * c / 100)) / 10) * 10; }
   function trailerResale(id) { const t = HC.TRAILERS[HC.trailerKindOf(id)]; return Math.round(((t && t.price) || 2000) * 0.55 / 10) * 10; }
   function sellUnit(k) {
@@ -532,7 +532,7 @@
     objectives(S); // record the starting counts (stumps, brush, tall grass) right away
     if (!restoring) {
       HC.Audio.horn();
-      const needs = HC.JOBS[job.type].needs.map((k) => (HC.KIND_ALIAS && HC.KIND_ALIAS[k] ? 'a dozer or track loader' : HC.EQUIP[k].short)).join(', ');
+      const needs = HC.JOBS[job.type].needs.map((k) => (HC.KIND_ALIAS && HC.KIND_ALIAS[k] ? HC.needLabel(k).toLowerCase() : HC.EQUIP[k].short)).join(', ');
       toast(`Job accepted: ${job.address}. Load up (${needs}) and head out. The clock starts when you arrive.`, 'good');
       HC.Save.save();
     }
@@ -1002,19 +1002,45 @@
   }
 
   // ---------- customers calling in ----------
+  // a call you could take right now: you qualify for it and own what it needs
+  const canDo = (j) => !j.lost && !(j.tier > HC.Co.tier()) && (j.needs || []).every((k) => HC.ownsKind(k));
+  const boardNow = (S) => (HC.company.day || 1) * 24 * 60 + (S.time || 0);
+  function doableJob() {
+    const types = Object.keys(HC.JOBS).filter((t) => (HC.JOBS[t].needs || []).every((k) => HC.ownsKind(k)));
+    for (let i = 0; i < (types.length ? 10 : 0); i++) { const j = HC.Game.makeJob(HC.pick(types), HC.Co.tier()); if (canDo(j)) return j; } // (the season can turn a call into something else)
+    return null;
+  }
   function calls(S) {
     const C = HC.company;
     if (HC.Net && HC.Net.role === 'peer') return; // in co-op the host's board is everyone's board
-    if (S.time < S.nextCall) return;
-    S.nextCall = S.time + HC.rand(70, 130);
+    const now = boardNow(S);
+    if (S.nextBoard && now < S.nextBoard && S.time < S.nextCall) return;
+    S.nextBoard = now + 10;
     C.board = (C.board || []).filter((j) => !j.lost);
-    if (C.board.filter((j) => !(j.tier > HC.Co.tier())).length >= 12) C.board.shift();
-    const types = Object.keys(HC.JOBS);
-    const doable = types.filter((t) => HC.JOBS[t].needs.every((k) => HC.ownsKind(k)));
-    const job = HC.Game.makeJob(HC.chance(0.7) && doable.length ? HC.pick(doable) : HC.pick(types), HC.Co.tier());
-    C.board.unshift(job);
-    HC.Audio.pop();
-    toast(`Phone: ${job.client} wants ${HC.JOBS[job.type].name.toLowerCase()} for ${HC.money(job.pay)}. Press J to see the job board.`, 'call');
+    for (const j of C.board) { if (j.at == null || j.at > now) j.at = now; if (HC.JOBS[j.type]) j.needs = HC.JOBS[j.type].needs; } // (older saves: a call keeps up with what its kind of job needs)
+    // calls you can't take don't wait long (they ring another outfit in a couple of hours); ones you can take keep two days
+    const before = C.board.length;
+    C.board = C.board.filter((j) => now - j.at < (canDo(j) ? 2 * 24 * 60 : j.locked ? 24 * 60 : 150));
+    let fresh = [];
+    // there are always at least three calls on the board that you can do with what you own
+    while (C.board.filter(canDo).length < 3 && fresh.length < 3) { const j = doableJob(); if (!j) break; j.at = now; C.board.unshift(j); fresh.push(j); }
+    // a full board: the oldest call you can't take goes first, otherwise simply the oldest (never one that just rang)
+    const trim = (max) => { while (C.board.length > max) { const nd = C.board.filter((j) => !canDo(j) && !fresh.includes(j)), pool = nd.length ? nd : C.board.filter((j) => !fresh.includes(j)); if (!pool.length) break; const old = pool.reduce((a, j) => (j.at < a.at ? j : a)); C.board = C.board.filter((j) => j !== old); } };
+    trim(12);
+    if (S.time >= S.nextCall) {
+      S.nextCall = S.time + (C.board.filter(canDo).length < 5 ? HC.rand(35, 65) : HC.rand(70, 130));
+      trim(11);
+      const types = Object.keys(HC.JOBS);
+      const doable = types.filter((t) => HC.JOBS[t].needs.every((k) => HC.ownsKind(k)));
+      const job = HC.chance(0.75) && doable.length ? doableJob() || HC.Game.makeJob(HC.pick(types), HC.Co.tier()) : HC.Game.makeJob(HC.pick(types), HC.Co.tier());
+      job.at = now; C.board.unshift(job); fresh.unshift(job);
+    }
+    if (fresh.length) {
+      const job = fresh[0];
+      HC.Audio.pop();
+      toast(`Phone: ${job.client} wants ${HC.JOBS[job.type].name.toLowerCase()} for ${HC.money(job.pay)}${fresh.length > 1 ? ` (and ${fresh.length - 1} more call${fresh.length > 2 ? 's' : ''})` : ''}. Press J to see the job board.`, 'call');
+    }
+    if ((fresh.length || C.board.length !== before) && HC.UI.refreshPhone) HC.UI.refreshPhone('jobs');
   }
 
   // ---------- day timer ----------

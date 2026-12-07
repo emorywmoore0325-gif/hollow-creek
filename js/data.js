@@ -13,7 +13,7 @@ HC.TREES = {
 };
 
 // Game version: co-op players must match (bump whenever the game changes)
-HC.VERSION = '2026.12.07-4';
+HC.VERSION = '2026.12.07-5';
 HC.MAP_VER = 4; // bump whenever the world layout changes (saves then park everything back at the yard)
 
 // Equipment. key = number key. fuel in units, use per second.
@@ -482,11 +482,13 @@ Object.assign(HC.REQUESTS, {
 });
 // a dozer job takes any dozer or the track loader
 HC.KIND_ALIAS = { dozerS: ['dozerS', 'dozerL', 'trackloader'], // a job's "needs" can be met by any of these
-  chipper: ['chipper', 'chipper2'], mulcher: ['mulcher', 'fmulcher'], grinder: ['grinder', 'excavator', 'miniex'] };
+  chipper: ['chipper', 'chipper2'], mulcher: ['mulcher', 'fmulcher'], grinder: ['grinder', 'excavator', 'miniex'],
+  hauler: ['truck', 'truck2', 'dually', 'squat', 'servicetruck', 'dumptruck', 'dumptruck2', 'dumptruck3'], // junk removal: any pickup or dump truck (load the bed, or tow the dump trailer)
+  plowtruck: ['truck', 'truck2', 'dually', 'dumptruck', 'dumptruck2', 'dumptruck3', 'servicetruck', 'skid', 'tractor', 'loader'] }; // anything a V-plow or a snow pusher fits
 {
   const own = HC.ownsKind;
   HC.ownsKind = (k) => (HC.KIND_ALIAS[k] ? HC.KIND_ALIAS[k].some((q) => own(q)) : own(k));
-  HC.needLabel = (k) => ({ dozerS: 'Dozer or track loader', chipper: 'Chipper (either)', mulcher: 'Mulcher head or tracked mulcher', grinder: 'Stump grinder or excavator' })[k] || (HC.EQUIP[k] && HC.EQUIP[k].name) || k;
+  HC.needLabel = (k) => ({ dozerS: 'Dozer or track loader', chipper: 'Chipper (either)', mulcher: 'Mulcher head or tracked mulcher', grinder: 'Stump grinder or excavator', hauler: 'A pickup or dump truck', plowtruck: 'A truck or machine to plow with' })[k] || (HC.EQUIP[k] && HC.EQUIP[k].name) || k;
 }
 
 // the biggest dump truck: three rear axles
