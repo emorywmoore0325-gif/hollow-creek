@@ -1614,18 +1614,61 @@
       for (const x of [-3.0, -4.25]) p.push(...wheelM(x, 0.52, 0.88, 0.52, 0.28), ...wheelM(x, 0.52, -0.88, 0.52, 0.28), ...wheelM(x, 0.52, 1.18, 0.52, 0.28), ...wheelM(x, 0.52, -1.18, 0.52, 0.28));
       return build(p);
     },
-    bucketBase: () => build([ // 60 ft bucket truck, 8.5 m
-      Pm('box', COL.black, [-0.3, 0.85, 0], [8.0, 0.3, 0.95]), ...truckCabM(4.2, '#f1f1ec', { hood: 1.3, cabL: 1.6, w: 2.3, hy: 1.2, cy: 1.25, ch: 1.35 }),
-      Pm('box', '#e6e6e0', [-1.6, 1.55, 1.0], [5.2, 1.25, 0.45]), Pm('box', '#e6e6e0', [-1.6, 1.55, -1.0], [5.2, 1.25, 0.45]), Pm('box', COL.steel, [-1.6, 1.0, 0], [5.2, 0.12, 2.4]),
-      ...[-3.6, -2.3, -1.0, 0.3].flatMap((x) => [Pm('box', '#c8c8c2', [x, 1.55, 1.225], [1.15, 1.05, 0.01]), Pm('box', COL.steel, [x + 0.4, 1.55, 1.235], [0.05, 0.12, 0.02]),
-        Pm('box', '#c8c8c2', [x, 1.55, -1.225], [1.15, 1.05, 0.01])]),
-      Pm('box', '#f07a22', [-1.6, 2.15, 1.23], [5.2, 0.08, 0.01]), Pm('box', '#f07a22', [-1.6, 2.15, -1.23], [5.2, 0.08, 0.01]),
-      Pm('cyl', COL.steel, [-3.4, 2.4, 0], [0.7, 0.7, 0.7]),
-      ...wheelM(3.25, 0.5, 0.98, 0.5, 0.3), ...wheelM(3.25, 0.5, -0.98, 0.5, 0.3), ...wheelM(-2.5, 0.5, 0.86, 0.5, 0.27), ...wheelM(-2.5, 0.5, -0.86, 0.5, 0.27), ...wheelM(-2.5, 0.5, 1.15, 0.5, 0.27), ...wheelM(-2.5, 0.5, -1.15, 0.5, 0.27)]),
-    bucketBoom: () => build([
-      Pm('box', '#f1f1ec', [2.4, 0.12, 0], [4.8, 0.32, 0.32]), Pm('box', '#e0e0da', [5.1, 0.2, 0], [1.6, 0.24, 0.26]), Pm('cyl', COL.chrome, [1.3, -0.15, 0], [0.12, 1.6, 0.12], [0, 0, 1.4]),
-      Pm('box', '#f2c94c', [6.15, 0.25, 0], [0.75, 1.05, 0.75]), Pm('box', '#d9a92c', [6.15, 0.79, 0], [0.78, 0.04, 0.78]),
-      ...seatedM('#f07a22', '#f4c020').map((q) => ({ ...q, pos: [q.pos[0] + 6.15 * MM, q.pos[1] + 0.3 * MM, q.pos[2]] }))]),
+    // 60 ft insulated bucket truck, 8.6 m: conventional cab, a steel utility body with lockers down both sides, the
+    // turret pedestal at the back, the boom resting forward over the cab in its cradle, A-frame outriggers at the tail
+    bucketBase: () => {
+      const W = '#f1f1ec', Wd = '#dcdcd6', LK = '#e4e4de', p = [
+        Pm('box', COL.black, [-0.3, 0.85, 0], [8.1, 0.28, 0.95]), ...truckCabM(4.2, W, { hood: 1.3, cabL: 1.7, w: 2.35, hy: 1.2, cy: 1.25, ch: 1.4 }),
+        Pm('box', COL.steel, [-1.95, 1.06, 0], [5.3, 0.14, 2.4]), // body floor
+        Pm('box', '#5a5d61', [-1.95, 1.31, 0], [5.2, 0.06, 1.42]), // tread-plate deck between the lockers
+      ];
+      for (const z of [1, -1]) { // locker runs: a low run over the wheels, tall lockers ahead and behind
+        p.push(Pm('box', W, [-1.95, 1.62, z * 0.97], [5.3, 1.1, 0.48]), Pm('box', Wd, [-1.95, 2.19, z * 0.97], [5.32, 0.05, 0.5]));
+        for (const [x, w] of [[-4.15, 0.8], [-3.3, 0.8], [-2.45, 0.8], [-1.4, 1.2], [-0.15, 1.2]]) {
+          p.push(Pm('box', LK, [x, 1.62, z * 1.215], [w - 0.06, 0.98, 0.01]), Pm('box', '#2b2c2e', [x + w * 0.32, 1.66, z * 1.225], [0.05, 0.14, 0.02]));
+        }
+        p.push(Pm('box', '#f07a22', [-1.95, 2.1, z * 1.225], [5.3, 0.07, 0.01])); // reflective stripe
+        p.push(Pm('box', '#202224', [-2.75, 0.92, z * 1.24], [1.5, 0.08, 0.04])); // rear wheel arch trim
+      }
+      // rear: step bumper with lights, the outrigger housings, a ladder rack
+      p.push(Pm('box', '#2b2c2e', [-4.68, 0.72, 0], [0.22, 0.22, 2.3]), Pm('box', '#c22', [-4.8, 1.25, 0.95], [0.04, 0.16, 0.22]), Pm('box', '#c22', [-4.8, 1.25, -0.95], [0.04, 0.16, 0.22]),
+        Pm('box', '#e8a33a', [-4.8, 1.45, 0.95], [0.04, 0.08, 0.22]), Pm('box', '#e8a33a', [-4.8, 1.45, -0.95], [0.04, 0.08, 0.22]));
+      for (const z of [1, -1]) p.push(Pm('box', COL.frame, [-4.0, 0.95, z * 0.95], [0.36, 0.3, 0.32]));
+      // the boom cradle behind the cab: a post and a rubber-lined saddle the boom rests in
+      p.push(Pm('box', COL.frame, [0.95, 1.98, 0], [0.16, 1.36, 0.16]), Pm('box', COL.frame, [0.95, 2.65, 0], [0.2, 0.06, 0.7]),
+        Pm('box', COL.frame, [0.95, 2.8, 0.3], [0.2, 0.26, 0.08]), Pm('box', COL.frame, [0.95, 2.8, -0.3], [0.2, 0.26, 0.08]), Pm('box', '#151618', [0.95, 2.695, 0], [0.22, 0.03, 0.52]));
+      // the turret pedestal on its subframe
+      p.push(Pm('box', COL.frame, [-3.3, 1.42, 0], [1.3, 0.16, 1.3]), Pm('cyl', W, [-3.3, 1.75, 0], [0.95, 0.5, 0.95]));
+      p.push(...wheelM(3.25, 0.5, 0.98, 0.5, 0.3), ...wheelM(3.25, 0.5, -0.98, 0.5, 0.3));
+      for (const z of [0.86, -0.86, 1.15, -1.15]) p.push(...wheelM(-2.75, 0.5, z, 0.5, 0.27));
+      return build(p);
+    },
+    // what swings on the pedestal: the turntable and the boom foot (origin at the turret centre, top of the pedestal)
+    bucketTurret: () => build([
+      Pm('cyl', '#2b2c2e', [0, 0.05, 0], [1.05, 0.1, 1.05]), Pm('box', '#e6e6e0', [0, 0.45, 0], [0.9, 0.7, 0.8]),
+      Pm('box', '#e6e6e0', [0.1, 0.95, 0.3], [0.5, 0.5, 0.1]), Pm('box', '#e6e6e0', [0.1, 0.95, -0.3], [0.5, 0.5, 0.1]), // the foot clevis
+      Pm('box', '#3a3b3d', [-0.42, 0.55, 0], [0.18, 0.4, 0.5]), // lower controls cover
+      Pm('cyl', COL.chrome, [0.55, 0.62, 0], [0.12, 1.0, 0.12], [0, 0, -1.0]), // lift cylinder (rides along the boom)
+    ]),
+    // the lower (steel) boom: from just behind the foot pin out to 6.4 m, a box section with a lift-cylinder lug
+    bucketBoomLower: () => build([
+      Pm('box', '#f1f1ec', [2.75, 0, 0], [7.3, 0.46, 0.44]), Pm('box', '#dcdcd6', [2.75, 0.235, 0], [7.3, 0.02, 0.4]),
+      Pm('box', '#e6e6e0', [1.2, -0.3, 0], [0.4, 0.2, 0.3]), Pm('box', '#2b2c2e', [6.38, 0, 0], [0.06, 0.5, 0.48]),
+      Pm('box', '#f07a22', [3.5, 0.0, 0.225], [2.4, 0.08, 0.01]), Pm('box', '#f07a22', [3.5, 0.0, -0.225], [2.4, 0.08, 0.01]),
+    ]),
+    // the insulated upper boom: yellow fibreglass, sliding out of the lower one; its tip is the origin
+    bucketBoomUpper: () => build([
+      Pm('box', '#e9d36a', [-3.8, 0, 0], [7.6, 0.34, 0.32]), Pm('box', '#d9bf4f', [-0.15, 0, 0], [0.3, 0.38, 0.36]), Pm('box', '#2b2c2e', [0.05, 0, 0], [0.12, 0.26, 0.26]),
+    ]),
+    // the bucket on its levelling bracket: a fibreglass basket with a liner, the upper controls, and the climber in it
+    bucketPlatform: () => build([
+      Pm('box', '#2b2c2e', [0.12, 0, 0], [0.26, 0.18, 0.16]), Pm('box', '#2b2c2e', [0.3, -0.18, 0], [0.12, 0.44, 0.12]),
+      Pm('box', '#f2c94c', [0.72, -0.5, 0], [0.76, 1.05, 0.76]), Pm('box', '#d9a92c', [0.72, 0.035, 0], [0.8, 0.05, 0.8]),
+      Pm('box', '#2a2b2d', [0.72, 0.02, 0], [0.66, 0.02, 0.66]), // the liner's rim
+      Pm('box', '#3a3b3d', [0.37, 0.12, 0], [0.08, 0.2, 0.3]), // upper controls on the bucket lip
+      ...personM('#d9f23a', '#ffffff', { arms: 'forward' }).map((q) => ({ ...q, pos: [q.pos[0] + 0.78 * MM, q.pos[1] - 0.92 * MM, q.pos[2]] })),
+    ]),
+    bucketLeg: () => build([Pm('box', COL.frame, [0, -0.5, 0], [0.16, 1.05, 0.16]), Pm('box', '#2b2c2e', [0, -1.04, 0], [0.42, 0.06, 0.42])]),
     semi: () => build([ // long-hood tractor with sleeper
       Pm('box', COL.black, [-0.3, 0.9, 0], [7.6, 0.3, 0.95]), ...truckCabM(3.9, '#1d3557', { hood: 2.0, cabL: 1.4, w: 2.4, hy: 1.35, cy: 1.45, ch: 1.6, sleeper: 1.8, stacks: true, semiHood: true, frontAxle: 3.0, wheelR: 0.52 }),
       Pm('cyl', COL.chrome, [0.6, 0.95, 1.1], [0.6, 1.2, 0.6], [0, 0, Math.PI / 2]), Pm('cyl', COL.chrome, [0.6, 0.95, -1.1], [0.6, 1.2, 0.6], [0, 0, Math.PI / 2]),
@@ -3337,6 +3380,48 @@
     }
     leafMesh.count = n; leafMesh.instanceMatrix.needsUpdate = true; if (leafMesh.instanceColor) leafMesh.instanceColor.needsUpdate = true;
   }
+  // ---------- flagged limbs (tree trimming): a tapered limb out from the trunk with its leaves, pink flagging tape at the
+  // collar, and an orange ribbon where the next cut goes. Rebuilt whenever a piece comes off.
+  const limbGroup = new THREE.Group(); let limbVer = -1, limbKey = '';
+  const _ly = new THREE.Vector3(0, 1, 0), _ld = new THREE.Vector3();
+  function syncLimbs(S) {
+    const Lm = HC.Limbs; if (!Lm) return;
+    if (!limbGroup.parent) scene.add(limbGroup);
+    const trees = S.lot.trees.filter((t) => t.limbs && t.limbs.length && t.state === 'standing');
+    const key = trees.map((t) => t.id).join(',');
+    if (Lm.ver === limbVer && key === limbKey) return;
+    limbVer = Lm.ver; limbKey = key;
+    for (const c of limbGroup.children.slice()) { limbGroup.remove(c); c.traverse((m) => { if (m.geometry && !m.userData.shared) m.geometry.dispose(); }); }
+    for (const t of trees) {
+      const leaf = t.maple || HC.TREES[t.type].color;
+      for (const L of t.limbs) {
+        const len = Lm.limbLen(L); if (L.left <= 0 || len <= 0.05) continue;
+        const bx = U(t.x), bz = U(t.y), by = gh(t.x, t.y) + L.h * MM;
+        _ld.set(Math.cos(L.a), L.rise, Math.sin(L.a)).normalize();
+        const full = Math.hypot(1, L.rise) * len * MM, r0 = 0.17 * (0.6 + 0.4 * L.n0 / 6), r1 = Math.max(0.05, r0 * (1 - len / (L.n0 * 1.5 + 1)));
+        const wood = new THREE.Mesh(new THREE.CylinderGeometry(r1 * MM, r0 * MM, full, 7), bodyMat);
+        wood.geometry.translate(0, full / 2, 0); wood.quaternion.setFromUnitVectors(_ly, _ld); wood.position.set(bx, by, bz);
+        const cw = new THREE.Color('#5d4a36'), arr = []; for (let i = 0; i < wood.geometry.attributes.position.count; i++) arr.push(cw.r, cw.g, cw.b);
+        wood.geometry.setAttribute('color', new THREE.Float32BufferAttribute(arr, 3)); wood.castShadow = true; limbGroup.add(wood);
+        // leaves along the outer two-thirds: a few lumpy clusters, smaller as the limb gets shorter
+        const n = Math.max(1, Math.round(len / 1.6));
+        for (let i = 0; i < n; i++) {
+          const f = 1 - i / (n + 0.5), along = len * (0.35 + 0.65 * f), rr = (0.8 + 0.5 * f) * (0.7 + 0.3 * Math.sin(i * 7.3 + t.seed));
+          const g = new THREE.IcosahedronGeometry(rr * MM, 0), cl = new THREE.Color(leaf).offsetHSL(0, 0, (i % 2 ? -0.04 : 0.02)), ca = [];
+          for (let k = 0; k < g.attributes.position.count; k++) ca.push(cl.r, cl.g, cl.b);
+          g.setAttribute('color', new THREE.Float32BufferAttribute(ca, 3));
+          const m = new THREE.Mesh(g, bodyMat); m.castShadow = true;
+          m.position.set(bx + Math.cos(L.a) * along * MM, by + (L.rise * along - 0.1 - i * 0.15) * MM, bz + Math.sin(L.a) * along * MM); m.rotation.set(i, t.seed + i, 0); m.scale.y = 0.75;
+          limbGroup.add(m);
+        }
+        // flagging tape at the collar, an orange ribbon at the next cut
+        const tape = new THREE.Mesh(new THREE.BoxGeometry(0.06 * MM, 0.42 * MM, 0.04 * MM), new THREE.MeshStandardMaterial({ color: '#ff4fa0', roughness: 0.7 }));
+        tape.position.set(bx + Math.cos(L.a) * 0.45 * MM, by - 0.25 * MM, bz + Math.sin(L.a) * 0.45 * MM); limbGroup.add(tape);
+        const c = Lm.cutPoint(t, L), rib = new THREE.Mesh(new THREE.BoxGeometry(0.05 * MM, 0.3 * MM, 0.05 * MM), new THREE.MeshStandardMaterial({ color: '#ff8a1f', roughness: 0.7, emissive: '#3a1800' }));
+        rib.position.set(U(c.x), gh(t.x, t.y) + (c.h - 0.22) * MM, U(c.y)); limbGroup.add(rib);
+      }
+    }
+  }
   // a blower: worn on the back (or in the hand), set down on the ground, or lying in a truck bed. Built in metres, facing +x.
   function blowerParts(kind, worn) {
     const B = HC.BLOWERS[kind], col = B.color || '#3d6b8c', dk = HC.shade(col, -0.3), tube = '#e6e2d8', p = [];
@@ -3689,10 +3774,13 @@
       const arm = excRig(); arm.position.set(...pv(PIV.exArm));
       house.add(arm); grp.userData.exArm = arm; grp.userData.house = house;
     } else if (k === 'bucket') {
-      grp.add(model(cache('bucketBase', BIG_MODELS.bucketBase)));
-      const boom = new THREE.Group(); boom.position.set(...pv(PIV.boom));
-      boom.add(model(cache('bucketBoom', BIG_MODELS.bucketBoom))); grp.add(boom);
-      grp.userData.boom = boom; grp.userData.boomA = 0;
+      grp.add(model(cache('bucketBase2', BIG_MODELS.bucketBase)));
+      const tur = new THREE.Group(); tur.position.set(-3.3 * MM, 2.0 * MM, 0); tur.add(model(cache('bucketTurret', BIG_MODELS.bucketTurret))); grp.add(tur);
+      const boom = new THREE.Group(); boom.position.set(0, 0.95 * MM, 0); boom.add(model(cache('bucketBoomLower', BIG_MODELS.bucketBoomLower))); tur.add(boom);
+      const up = new THREE.Group(); up.add(model(cache('bucketBoomUpper', BIG_MODELS.bucketBoomUpper))); boom.add(up);
+      const plat = new THREE.Group(); plat.add(model(cache('bucketPlatform', BIG_MODELS.bucketPlatform))); up.add(plat);
+      const legs = [1, -1].map((z) => { const g = new THREE.Group(); g.position.set(-4.0 * MM, 0.95 * MM, z * 1.12 * MM); g.add(model(cache('bucketLeg', BIG_MODELS.bucketLeg))); grp.add(g); return g; });
+      grp.userData.bk = { tur, boom, up, plat, legs }; grp.userData.noSeat = false;
     } else if (kk === 'miniskid' || HC.EQUIP[kk].base === 'miniskid') { // stand-on mini track loader: the skid's arms and grapple at about 2/3 size
       const inner = new THREE.Group(); inner.scale.setScalar(0.64);
       inner.add(model(cache('miniskidBase', BIG_MODELS.miniskidBase)));
@@ -3989,10 +4077,10 @@
         if (ea.userData.stick) ea.userData.stick.rotation.z = t * 0.42 - jig * 1.5; // stick swings out (and works back and forth when digging)
         if (ea.userData.bucket) ea.userData.bucket.rotation.z = (u.carrying && u.carrying.length ? 0.5 : 0) + t * 0.35 + (u.working ? Math.sin(performance.now() / 90) * 0.15 : 0); // bucket curls
       }
-      if (o.userData.boom) {
-        const up = Math.abs(u.v) < 5 && S.lot.trees.some((t) => t.state === 'standing' && Math.abs(t.x - u.x) < 130 && Math.abs(t.y - u.y) < 130 && HC.dist(t.x, t.y, u.x, u.y) < 130);
-        o.userData.boomA += ((up ? 0.85 : 0) - o.userData.boomA) * 0.05;
-        o.userData.boom.rotation.z = o.userData.boomA;
+      if (o.userData.bk) { // the bucket truck's boom, from the sim (stowed if it has never been set up)
+        const R = o.userData.bk, b = u.bk || { slew: 0, len: 6.7, elev: 0, out: 0 }, BK = HC.BUCKET || { pivot: [-3.3, 2.95] };
+        R.tur.rotation.y = -b.slew; R.boom.rotation.z = b.elev; R.up.position.x = b.len * MM; R.plat.rotation.z = -b.elev;
+        R.legs.forEach((g, i) => { const z = i ? -1 : 1, e = HC.clamp(b.out || 0, 0, 1); g.rotation.x = z * -HC.lerp(2.85, 0.45, e); });
       }
       // load on a truck's own bed
       const bed = S.trailers.find((t) => HC.Units.isBed(t) && t.hitch === k);
@@ -4356,7 +4444,7 @@
     updateCamera(S, dt);
     // co-op: the other companies' machines, trailers and attachments are drawn alongside yours
     const V = S.remote && (Object.keys(S.remote).length || (S.remoteTrailers || []).length) ? Object.assign(Object.create(S), { units: Object.assign({}, S.units, S.remote), trailers: S.trailers.concat(S.remoteTrailers || []), attachments: (S.attachments || []).concat(S.remoteAt || []) }) : S;
-    syncTrees(S); syncUnits(V); syncSmall(V); syncStand(); syncSaw(S); syncBlowers(S); syncVacHose(S); syncLeaves(); syncAttachments(V); syncJob(S); syncAim(S); syncParticles(S); syncGrass(S, dt); syncMowMarks(S, dt); syncRuts(V); syncPallets(S); syncNight(S);
+    syncTrees(S); syncUnits(V); syncSmall(V); syncStand(); syncSaw(S); syncBlowers(S); syncVacHose(S); syncLeaves(); syncLimbs(S); syncAttachments(V); syncJob(S); syncAim(S); syncParticles(S); syncGrass(S, dt); syncMowMarks(S, dt); syncRuts(V); syncPallets(S); syncNight(S);
     weather(S, dt);
     if (groundDirty && now - lastUpload > 120) { uploadGround(now); groundDirty = false; lastUpload = now; }
     if (mipDirty && now - lastMip > 20000 && now - lastUpload > 1500) refreshMips(now); // only the far haze levels are behind; catch them up when things go quiet

@@ -68,6 +68,8 @@ HC.Audio = (() => {
     mower:  { osc: 'sawtooth', noise: 0.4,  ftype: 'lowpass' },
     blower: { osc: 'sawtooth', noise: 0.7,  ftype: 'bandpass' }, // two-stroke whine and a rush of air
     vac:    { osc: 'square',   noise: 0.65, ftype: 'lowpass' },
+    hyd:    { osc: 'triangle', noise: 0.2,  ftype: 'lowpass' }, // the boom's hydraulic pump whine
+    bsaw:   { osc: 'sawtooth', noise: 0.4,  ftype: 'bandpass' }, // the climber's top-handle saw up in the bucket
   };
 
   // Set a loop's level each frame. vol 0 silences.

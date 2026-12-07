@@ -670,7 +670,7 @@
     return Object.values(HC.session.units).some((b) => HC.baseOf(b.kind) === 'bucket' && !b.hidden && Math.abs(b.v) < 5 && HC.dist(b.x, b.y, t.x, t.y) < 130);
   }
   function spreadDeg(t) {
-    return (HC.TREES[t.type].spread + (HC.session.weather.wind || 0)) * HC.Co.crew('climber', 0.5, 1) * (bucketTree(t) ? 0.25 : 1);
+    return (HC.TREES[t.type].spread + (HC.session.weather.wind || 0)) * HC.Co.crew('climber', 0.5, 1) * ((HC.Game.bucketTree || bucketTree)(t) ? 0.25 : 1);
   }
   function fell(t, aim, early = false, fixedSpread) {
     const sp = ((fixedSpread ?? spreadDeg(t)) * Math.PI) / 180;
