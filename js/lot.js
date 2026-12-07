@@ -108,7 +108,7 @@
   // Is a spot free for a new tree/object?
   function blocked(lot, x, y, pad, housePad = pad) {
     if (x < TS * 1.5 || y < TS * 2 || x > lot.pw - TS * 1.5 || y > lot.ph - TS * 3.6) return true;
-    for (const hs of lot.houses) if (HC.circleRectHit(x, y, housePad, hs)) return true;
+    for (const hs of lot.houses) if (HC.circleRectHit(x, y, housePad + (hs.style === 'farmhouse' && housePad >= 38 ? 26 : 0), hs)) return true; // a farmhouse's wraparound porch reaches 2.4 m past its walls
     if (x > lot.drive.x - pad && x < lot.drive.x + lot.drive.w + pad && y > lot.drive.y0 - pad) return true;
     for (const t of lot.trees) if (HC.dist(x, y, t.x, t.y) < pad + t.trunkR + 30) return true;
     if (HC.dist(x, y, lot.spawn.x, lot.spawn.y) < 70) return true;

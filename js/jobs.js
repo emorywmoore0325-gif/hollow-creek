@@ -140,7 +140,7 @@
       const heaps = Math.max(2, Math.round(job.count / 6));
       for (let h = 0; h < heaps; h++) {
         const cx = HC.rand(z.x + 30, z.x + z.w - 30), cy = HC.rand(z.y + 30, z.y + z.h - 30);
-        const n = Math.round(job.count / heaps);
+        const n = Math.floor(job.count / heaps) + (h < job.count % heaps ? 1 : 0); // the heaps add up to exactly what the customer said
         for (let i = 0; i < n; i++) lot.items.push({ id: HC.uid(), kind: 'brush', x: cx + HC.rand(-22, 22), y: cy + HC.rand(-14, 14), a: HC.rand(0, 6), size: HC.rand(0.7, 1.1), value: 0, seed: Math.random() * 99 });
       }
     },
