@@ -127,6 +127,7 @@
       const truck = Object.values(S.units).find((t) => HC.FLATBEDS.includes(HC.baseOf(t.kind)) && t !== u && HC.dist(bedOf(t).x, bedOf(t).y, f.x, f.y) < 26);
       if (truck) {
         const sp = slotOn(truck, true, f);
+        if (HC.hasVbox && HC.hasVbox(truck.kind)) return HC.Game.toast('That bed has a V-box spreader in it. No room for pallets.', 'warn');
         if (HC.bedBlocked(S, truck)) return HC.Game.toast('The gooseneck is hitched in that bed. Unhook it to use the bed.', 'warn');
         if (!sp) return HC.Game.toast('The truck bed is full: two pallets max.', 'warn');
         { const w = (HC.PALLET_T[held.mat] || 1) * held.qty / HC.PALLETS[held.mat].per, have = HC.deckLoad(S, truck, true);

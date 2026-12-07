@@ -335,10 +335,10 @@
     C.attCount[kind] = S.attachments.filter((a) => a.kind === kind).length + 1;
     addAttachment(kind, false, `${kind}_${n}`);
   }
-  const ATT_NAME = { mulcher: 'Mulcher head', grapple: 'Grapple', bushhog: 'Bush hog', brushcut: 'Brush cutter', forks: 'Pallet forks', truckplow: 'V-plow', pusher: 'Snow pusher', pusherXL: 'Loader snow box', spreader: 'Salt spreader' };
+  const ATT_NAME = { mulcher: 'Mulcher head', grapple: 'Grapple', bushhog: 'Bush hog', brushcut: 'Brush cutter', forks: 'Pallet forks', truckplow: 'V-plow', pusher: 'Snow pusher', pusherXL: 'Loader snow box', spreader: 'Salt spreader', vbox: 'V-box spreader' };
   // forks go on a skid steer's quick-attach or clamp onto the tractor's loader bucket; the bush hog hangs on the tractor's three-point hitch
   const attFits = (a, u) => (HC.ATT_FITS && HC.ATT_FITS[a.kind] ? HC.ATT_FITS[a.kind](u.kind) : a.kind === 'forks' ? ['skid', 'tractor'].includes(HC.baseOf(u.kind)) : (a.kind === 'bushhog' ? 'tractor' : 'skid') === HC.baseOf(u.kind));
-  const frontSlot = (a) => a.kind !== 'bushhog' && a.kind !== 'spreader';
+  const frontSlot = (a) => a.kind !== 'bushhog' && a.kind !== 'spreader' && a.kind !== 'vbox';
   const attachPoint = (u, a) => a && HC.ATT_POINT && HC.ATT_POINT[a.kind] ? HC.ATT_POINT[a.kind](u) : HC.baseOf(u.kind) === 'tractor' && !(a && a.kind === 'forks') ? { x: u.x - Math.cos(u.a) * 24, y: u.y - Math.sin(u.a) * 24 } : { x: u.x + Math.cos(u.a) * (HC.baseOf(u.kind) === 'tractor' ? 40 : 28), y: u.y + Math.sin(u.a) * (HC.baseOf(u.kind) === 'tractor' ? 40 : 28) };
   function attachmentNear(u, S) {
     return (S.attachments || []).filter((a) => (!a.on || a.on.startsWith('trailer:') || a.on.startsWith('truck:')) && attFits(a, u)).find((a) => { const p = attachPoint(u, a); return HC.dist(a.x, a.y, p.x, p.y) < 34 && Math.abs(HC.angDiff(u.a, a.a)) < 1.3; });
@@ -369,19 +369,24 @@
       const deck = deckNear;
       if (deck && HC.TRAILERS[deck.kind].payload && HC.deckLoad(S, deck) + (HC.ATT_T[cur.kind] || 0.4) > HC.payloadOf(deck) + 0.05) { Object.assign(cur, { on: u.kind }); return toast(`Over the ${HC.TRAILERS[deck.kind].name.toLowerCase()}'s rated load.`, 'warn'); }
       const truck = !deck && Object.values(S.units).find((t) => (HC.FLATBEDS || []).includes(HC.baseOf(t.kind)) && t !== u && HC.dist(t.x - Math.cos(t.a) * 17, t.y - Math.sin(t.a) * 17, p.x, p.y) < 26);
+      if (truck && HC.hasVbox && HC.hasVbox(truck.kind)) { Object.assign(cur, { on: u.kind }); return toast('That bed has a V-box spreader in it. Unhook the V-box first.', 'warn'); }
       if (truck && HC.bedBlocked(S, truck)) { Object.assign(cur, { on: u.kind }); return toast('The gooseneck is hitched in that bed. Unhook it to carry an attachment there.', 'warn'); }
       if (truck && HC.deckLoad(S, truck, true) + (HC.ATT_T[cur.kind] || 0.4) > HC.BED_PAYLOAD) { Object.assign(cur, { on: u.kind }); return toast(`Too heavy for the truck bed (${HC.BED_PAYLOAD} t max).`, 'warn'); }
       if (deck) { const dx = p.x - deck.x, dy = p.y - deck.y, c = Math.cos(deck.a), s2 = Math.sin(deck.a); Object.assign(cur, { on: 'trailer:' + deck.id, along: dx * c + dy * s2, side: -dx * s2 + dy * c, ra: u.a - deck.a }); }
       else if (truck) Object.assign(cur, { on: 'truck:' + truck.kind, along: -16, side: 0, ra: Math.PI });
+      if (cur.kind === 'spreader' || cur.kind === 'vbox') { cur.salt = Math.floor(u.salt || 0); u.salt = 0; } // the salt stays in the hopper
       HC.Audio.drop();
       return toast(`${ATT_NAME[cur.kind]} unhooked${deck ? ' on the trailer deck' : truck ? ' on the truck bed' : ''}.`);
     }
     const a = attachmentNear(u, S);
     if (!a) return toast(HC.Units.isTruck(u.kind) ? 'Nothing to hook up. Drive the nose up square to a V-plow (or back up to a salt spreader) and press Q.' : HC.baseOf(u.kind) === 'tractor' ? 'Nothing to hook up. Back up square to the bush hog and press Q.' : 'Nothing to hook up. Line the quick-attach up square with an attachment and press Q.');
+    if (a.kind === 'vbox' && HC.bedBlocked(S, u)) return toast('Unhook the gooseneck first: the V-box needs the whole bed.', 'warn');
+    if (a.kind === 'vbox' && HC.deckLoad(S, u, true) > 0) return toast('Clear the truck bed first (pallets and attachments): the V-box needs the whole bed.', 'warn');
     if (u.armT > 0.3 && !HC.Units.isTruck(u.kind)) return toast(HC.baseOf(u.kind) === 'tractor' ? 'Lower the hitch (hold G) to line up the lift arms.' : 'Lower the arms (hold G) to scoop the attachment up.');
     a.on = u.kind;
+    if (a.kind === 'spreader' || a.kind === 'vbox') { u.salt = a.salt || 0; a.salt = 0; }
     HC.Audio.pick();
-    toast(`${ATT_NAME[a.kind]} ${a.kind === 'truckplow' ? 'pinned onto the plow mount' : a.kind === 'spreader' ? 'slid into the receiver hitch' : a.kind === 'bushhog' ? 'hooked to the three-point hitch' : a.kind === 'forks' && HC.baseOf(u.kind) === 'tractor' ? 'clamped onto the loader bucket' : 'locked on'}.`, 'good');
+    toast(`${ATT_NAME[a.kind]} ${a.kind === 'truckplow' ? 'pinned onto the plow mount' : a.kind === 'spreader' ? 'slid into the receiver hitch' : a.kind === 'vbox' ? 'set down in the bed and chained to the stake pockets' : a.kind === 'bushhog' ? 'hooked to the three-point hitch' : a.kind === 'forks' && HC.baseOf(u.kind) === 'tractor' ? 'clamped onto the loader bucket' : 'locked on'}.`, 'good');
   }
   function followAttachments(S) {
     for (const a of S.attachments || []) {

@@ -254,7 +254,7 @@
       <div class="buy-row"><button class="btn buy-pal" data-m="${m}" ${C.money < P.price ? 'disabled' : ''}>Buy a pallet ${HC.money(P.price)}</button></div></article>`).join('');
     const mul = `<article class="shop-item"><h4>Bulk mulch</h4><p>Dark hardwood mulch by the load unit (one unit mulches one bed tile). It's heaped in the pickup area: load it with a grapple or loader into a dump trailer or truck.</p>
       <div class="buy-row">${[1, 5, 10].map((n) => `<button class="btn buy-mulch" data-n="${n}" ${C.money < n * HC.MULCH_BUY ? 'disabled' : ''}>${n} unit${n > 1 ? 's' : ''} ${HC.money(n * HC.MULCH_BUY)}</button>`).join('')}</div></article>`;
-    const salt = HC.fillSalt ? `<article class="shop-item"><h4>Rock salt</h4><p>Bulk rock salt from the salt shed on the supply lot, ${HC.money(HC.SALT_PRICE)} a unit. A tailgate spreader holds ${HC.SALT_CAP}. Drive a truck with a spreader onto the supply lot and press E, or tap below while it's parked here.</p>
+    const salt = HC.fillSalt ? `<article class="shop-item"><h4>Rock salt</h4><p>Bulk rock salt from the salt shed on the supply lot, ${HC.money(HC.SALT_PRICE)} a unit. A tailgate spreader holds ${HC.SALT_CAP}, a V-box ${HC.VBOX_CAP}. Drive a truck with a spreader onto the supply lot and press E, or tap below while it's parked here.</p>
       <div class="buy-row"><button class="btn fill-salt" ${HC.saltTruckHere && HC.saltTruckHere() ? '' : 'disabled'}>Fill the salt spreader</button>${HC.saltTruckHere && HC.saltTruckHere() ? '' : '<span class="small">No spreader truck parked here</span>'}</div></article>` : '';
     const waiting = (HC.Landscape ? HC.Landscape.list() : []).filter((p) => !p.ride && sp && HC.inRect(p.x, p.y, sp.pickup));
     return `<p class="small cat-note">Everything you buy here waits in the pickup area at ${esc(sp ? sp.name : 'the landscape supply')}. Pallets need <b>pallet forks</b> (skid steer, mini skid or tractor) and ride on a <b>flat deck trailer</b> or a <b>flatbed pickup</b>. Bulk mulch loads with a <b>grapple</b> or loader into a dump trailer or truck. On the job, park it near the marked tiles, climb out and hold click on each tile.${waiting.length ? ` Waiting for pickup: ${waiting.map((p) => HC.PALLETS[p.mat].name.toLowerCase()).join(', ')}.` : ''}</p><div class="shop-grid">${pal}${salt}${mul}</div>`;
@@ -691,6 +691,9 @@
     updateHud(true);
   }
 
+  // the HUD refreshes 10 times a second: only touch the page when something actually changed (each write re-lays-out the page)
+  const setHTML = (el, h) => { if (el && el._h !== h) { el._h = h; el.innerHTML = h; } };
+  const setText = (el, t) => { if (el && el._t !== t) { el._t = t; el.textContent = t; } };
   function updateHud(force) {
     const S = HC.session;
     if (!S || hud.hidden || S.preview) return;
@@ -699,18 +702,19 @@
     if (!force && now - hudT < 100) return;
     hudT = now;
     const C = HC.company, u = S.units[S.active];
-    $('h-money').textContent = HC.money(C.money);
+    setText($('h-money'), HC.money(C.money));
     $('h-money').classList.toggle('neg', C.money < 0);
-    $('h-day').textContent = `Day ${C.day}`;
-    $('h-clock').textContent = HC.clock(S.time);
-    $('h-weather').textContent = HC.seasonName ? `${HC.seasonName()} · ${S.weather.name}` : S.weather.name;
+    setText($('h-day'), `Day ${C.day}`);
+    setText($('h-clock'), HC.clock(S.time));
+    setText($('h-weather'), HC.seasonName ? `${HC.seasonName()} · ${S.weather.name}` : S.weather.name);
     const calls = (C.board || []).filter((j) => !j.lost && !(j.tier > HC.Co.tier())).length;
-    $('h-calls').textContent = calls ? ` · ${calls}` : '';
+    setText($('h-calls'), calls ? ` · ${calls}` : '');
     const guest = HC.Net && HC.Net.role === 'guest';
     const ob = guest ? (HC.Net.ob || { list: [], complete: false }) : HC.Game.objectives(S); // a co-op guest shows the host's checklist
+    let objHTML = '';
     if (S.job) {
-      $('h-jobname').textContent = `${HC.JOBS[S.job.type].name} · ${S.job.client}`;
-      $('h-objlist').innerHTML = (S.stage === 'travel' ? `<li class="meta"><span>Drive to ${esc(S.job.address)}</span><b>${Math.round(distTo(S))} m</b></li>` : '') +
+      setText($('h-jobname'), `${HC.JOBS[S.job.type].name} · ${S.job.client}`);
+      objHTML = (S.stage === 'travel' ? `<li class="meta"><span>Drive to ${esc(S.job.address)}</span><b>${Math.round(distTo(S))} m</b></li>` : '') +
         ob.list.map((o) => {
           const done = o.n >= o.of;
           const cnt = o.left !== undefined ? (done ? 'done' : `${o.left} left`) : `${o.n}/${o.of}`;
@@ -720,24 +724,25 @@
         (S.job && S.job.due ? `<li class="meta"><span>Due</span><b>${esc(HC.dueText(S.job))}</b></li>` : '') +
         `<li class="meta"><span>Time on site</span><b class="${S.workMins > S.job.par ? 'late' : ''}">${HC.dur(S.workMins)} / par ${HC.dur(S.job.par)}</b></li>`;
     } else {
-      $('h-jobname').textContent = 'No job booked';
-      $('h-objlist').innerHTML = `<li class="meta"><span>${calls} customer call${calls === 1 ? '' : 's'} waiting. Press J.</span></li>`;
+      setText($('h-jobname'), 'No job booked');
+      objHTML = `<li class="meta"><span>${calls} customer call${calls === 1 ? '' : 's'} waiting. Press J.</span></li>`;
     }
     for (const c of (C.contracts || []).filter((q) => q.status === 'won')) {
       const pr = HC.Storms.progress(c);
-      $('h-objlist').innerHTML += `<li class="meta"><span>State: ${esc(c.road)} storm trees</span><b class="${S.time > c.due ? 'late' : ''}">${pr.gone}/${pr.n}${pr.debris ? ` · ${pr.debris} on road` : ''}</b></li>`;
+      objHTML += `<li class="meta"><span>State: ${esc(c.road)} storm trees</span><b class="${S.time > c.due ? 'late' : ''}">${pr.gone}/${pr.n}${pr.debris ? ` · ${pr.debris} on road` : ''}</b></li>`;
     }
     const bidding = (C.contracts || []).filter((q) => q.status === 'bidding').length;
-    if (bidding) $('h-objlist').innerHTML += `<li class="meta"><span>${bidding} storm contract${bidding > 1 ? 's' : ''} open for bids. Press J.</span></li>`;
+    if (bidding) objHTML += `<li class="meta"><span>${bidding} storm contract${bidding > 1 ? 's' : ''} open for bids. Press J.</span></li>`;
     const dumps = S.trailers.filter((t) => HC.Units.isDump(t));
-    $('h-objlist').innerHTML += dumps.map((t) => `<li class="meta"><span>${esc(t.hitch && HC.Units.isBed(t) ? HC.EQUIP[t.hitch].short : HC.TRAILERS[t.kind].name)}</span><b>${t.load}/${HC.Game.trailerCap(t)}</b></li>`).join('');
-    $('h-pen').innerHTML = S.penalties.length ? `<p>Damages: <b>${HC.money(S.costs.damage)}</b> · ${S.penalties.length} incident(s)</p>` : '';
+    objHTML += dumps.map((t) => `<li class="meta"><span>${esc(t.hitch && HC.Units.isBed(t) ? HC.EQUIP[t.hitch].short : HC.TRAILERS[t.kind].name)}</span><b>${t.load}/${HC.Game.trailerCap(t)}</b></li>`).join('');
+    setHTML($('h-objlist'), objHTML);
+    setHTML($('h-pen'), S.penalties.length ? `<p>Damages: <b>${HC.money(S.costs.damage)}</b> · ${S.penalties.length} incident(s)</p>` : '');
     $('h-finish').hidden = !(ob.complete && S.stage === 'onsite');
     if (u) {
       const spec = HC.EQUIP[u.kind], cap = HC.Units.fuelCap(u.kind), cond = C.cond[u.kind];
       const K = HC.Units.KINDS[u.kind];
       const seat = HC.DRIVEN(u.kind) ? '<span class="seat">You\'re driving · F to climb out</span>' : u.kind === 'op' ? '<span class="seat">On foot · F by a machine to climb in</span>' : '';
-      $('h-uname').innerHTML = `<b>${esc(spec.name)}</b>${K.modeName ? ` <span class="mode">${esc(K.modeName(u))}</span>` : ''}${seat}`;
+      setHTML($('h-uname'), `<b>${esc(spec.name)}</b>${K.modeName ? ` <span class="mode">${esc(K.modeName(u))}</span>` : ''}${seat}`);
       const hasSaw = S.saw && S.saw.holder === u.kind;
       hud.querySelectorAll('.gauge').forEach((g) => (g.hidden = spec.move === 'walk' && !hasSaw));
       const fp = hasSaw ? (S.saw.fuel / HC.Units.SAW_CAP) * 100 : cap ? (u.fuel / cap) * 100 : 100;
@@ -746,9 +751,9 @@
       const condV = hasSaw ? C.cond.saw : cond;
       $('h-cond').style.width = condV + '%';
       $('h-cond').style.background = condV < 30 ? '#d9483b' : '#4f9a3c';
-      { const hh = $('h-hours'); if (hh) { const show = HC.hours && spec.fuelCap && spec.move !== 'walk'; hh.hidden = !show; if (show) hh.innerHTML = `<span class="hrm">${String(Math.floor(HC.hours(u.kind))).padStart(5, '0')}</span> hrs${HC.isDead(u.kind) ? ' · <b class="warn-t">worn out</b>' : HC.wornOut(u.kind) ? ' · <b class="warn-t">past its life</b>' : ''}`; } }
+      { const hh = $('h-hours'); if (hh) { const show = HC.hours && spec.fuelCap && spec.move !== 'walk'; hh.hidden = !show; if (show) setHTML(hh, `<span class="hrm">${String(Math.floor(HC.hours(u.kind))).padStart(5, '0')}</span> hrs${HC.isDead(u.kind) ? ' · <b class="warn-t">worn out</b>' : HC.wornOut(u.kind) ? ' · <b class="warn-t">past its life</b>' : ''}`); } }
       const capOf = HC.Units.KINDS[u.kind] && HC.Units.KINDS[u.kind].cap ? HC.Units.KINDS[u.kind].cap(u) : HC.EQUIP[HC.baseOf(u.kind)].cap || 1;
-      $('h-extra').textContent = u.carrying.length ? `Holding ${u.carrying.length}/${capOf}` : HC.EQUIP[u.kind].move === 'car' ? `${Math.round(Math.abs(u.v) / 4)} mph` : u.on ? 'Strapped down' : '';
+      setText($('h-extra'), u.carrying.length ? `Holding ${u.carrying.length}/${capOf}` : HC.EQUIP[u.kind].move === 'car' ? `${Math.round(Math.abs(u.v) / 4)} mph` : u.on ? 'Strapped down' : '');
       { const txt = (guest ? HC.Net.hint : HC.Units.hint(u, S)) + (ob.complete && S.stage === 'onsite' ? '   ·   All work done: click Finish job' : '');
         if (txt !== hintTxt) { hintTxt = txt; $('h-hint').innerHTML = keycaps(txt); } }
     }

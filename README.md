@@ -89,7 +89,7 @@ game minute a second, so an overgrown 1,000 m² lawn reads as about an hour on t
 - **Bigger map**: the country now runs on east and south of town: East Hollow Rd, Lakeview Dr past a lake, Meadow Brook Rd through farm country, more woodland tracts, and the creek running on south.
 - **Parking lots**: winter brings parking lot plowing for churches, schools, stores and apartments: big blacktop lots with painted stalls, a lot more snow and a lot more pay.
 - **Back-dragging**: with a V-plow down, back up and the blade drags the snow away from a garage door or the end of a drive; stop or lift the plow (T) to leave the pile.
-- **Snow plowing**: fit a truck V-plow (pickups, dump trucks, service truck; never the semis) or a snow pusher (skid steers, tractor, loaders), plus a tailgate salt spreader. Plowed snow piles up beside your pass or in front of the pusher, so push the piles to the edges. Buy rock salt at the landscape supply pickup area (park there and press E).
+- **Snow plowing**: fit a truck V-plow (pickups, dump trucks, service truck; never the semis) or a snow pusher (skid steers, tractor, loaders), plus a tailgate salt spreader. Plowed snow piles up beside your pass or in front of the pusher, so push the piles to the edges. Buy rock salt at the landscape supply pickup area (park there and press E). For bigger lots, the bed-mount **V-box spreader** (flatbed pickups only) holds 60 units of salt against the tailgate spreader's 24 and throws a wider pattern; it takes the whole bed, so no pallets or gooseneck while it's on.
 - **Night**: streetlights, yard floods, porch and window lights come on at dusk. Press **L** to switch a vehicle's lights on or off.
 - **Wear**: every engine has an hour meter. Past its working life a machine fails for good. Then overhaul it, have a rollback haul it home, or scrap it at Hollow Creek Salvage.
 - **Mud, breakdowns, service**: heavy machines bog down in wet ground (pull them out with R or the service truck). Oil and grease every few days.
@@ -371,3 +371,7 @@ hollow-creek/
   ride a slot; crews in a truck ride with it. Dump and log trucks carry a fixed "bed" trailer.
 * **State.** `HC.company` (saved) holds money, rating history, equipment, trailers, yards, fuel, condition,
   upgrades, crew, the job board, the active job and the position of every machine and trailer. `HC.session` is the live world.
+
+## Performance
+
+The 3D world only builds the trees, stumps, bushes, plants and houses near the camera, so the scene holds about a tenth of the objects it used to. Ground changes (mowing, digging, plowing) upload only the small patches that changed, with their mipmaps, instead of one big rectangle; this matters most in co-op, where two players far apart used to force huge uploads. The HUD only rewrites text that changed, and the co-op link skips a send when the connection is still backed up. Slow machines step down to lower quality automatically.

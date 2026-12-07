@@ -7,8 +7,14 @@
   // a building on sloping ground: set it at the highest corner of its footprint (its foundation wall shows on the downhill side, nothing floats)
   const ghPad = (x, y, w, h) => Math.max(gh(x + w / 2, y + h / 2), gh(x, y), gh(x + w, y), gh(x, y + h), gh(x + w, y + h));
   let renderer, scene, camera, hemi, sun, overlay, octx;
-  let groundCanvas, gctx, groundTex, groundDirty = false, lastUpload = 0, lastMip = 0, dirtyR = null, mipDirty = false;
-  const markDirty = (x0, y0, x1, y1) => { if (!dirtyR) dirtyR = [x0, y0, x1, y1]; else { dirtyR[0] = Math.min(dirtyR[0], x0); dirtyR[1] = Math.min(dirtyR[1], y0); dirtyR[2] = Math.max(dirtyR[2], x1); dirtyR[3] = Math.max(dirtyR[3], y1); } };
+  let groundCanvas, gctx, groundTex, groundDirty = false, lastUpload = 0, lastMip = 0, dirtyRs = [], mipDirty = false;
+  // changed ground is kept as separate patches (tiles): two players mowing at opposite ends of the map used to grow one
+  // rectangle over everything between them, and that whole stretch of a 6,000-pixel texture went to the GPU 8 times a second
+  const markDirty = (x0, y0, x1, y1) => {
+    for (const r of dirtyRs) if (x0 <= r[2] + 6 && x1 >= r[0] - 6 && y0 <= r[3] + 6 && y1 >= r[1] - 6) { r[0] = Math.min(r[0], x0); r[1] = Math.min(r[1], y0); r[2] = Math.max(r[2], x1); r[3] = Math.max(r[3], y1); return; }
+    dirtyRs.push([x0, y0, x1, y1]);
+    if (dirtyRs.length > 24) dirtyRs = [dirtyRs.reduce((a, r) => [Math.min(a[0], r[0]), Math.min(a[1], r[1]), Math.max(a[2], r[2]), Math.max(a[3], r[3])])];
+  };
   let world = null, worldGroup = null;
   const cam = { tx: 0, tz: 0, dist: 20, pitch: 0.92, yaw: -Math.PI / 2 };
   const meshes = { trees: new Map(), items: new Map(), stumps: new Map(), bushes: new Map(), plants: new Map(), houses: new Map() };
@@ -81,7 +87,7 @@
       return;
     }
     drawRoads(-99, -99, groundCanvas.width + 99, groundCanvas.height + 99); paintDecals();
-    groundDirty = true; dirtyR = null; groundTex.needsUpdate = true; grassVer++;
+    groundDirty = true; dirtyRs = []; groundTex.needsUpdate = true; grassVer++;
     repaint = null;
   }
   function watchSeason() { const s2 = HC.season ? HC.season() : 'summer'; if (s2 !== seaNow) { seaNow = s2; if (world) repaintAll(); } stepRepaint(); }
@@ -2293,7 +2299,7 @@
   // ---------- graphics quality ----------
   const QUALITY = {
     low: { ratio: 1, shadow: 1024, radius: 2 },
-    high: { ratio: 2, shadow: 2048, radius: 3 },
+    high: { ratio: 1.5, shadow: 2048, radius: 3 }, // 2x on a high-density screen drew 4 times the pixels for a difference few can see
     ultra: { ratio: 2.5, shadow: 4096, radius: 4 },
   };
   let envTex = null;
@@ -2780,7 +2786,7 @@
   function yardChanged() {
     const r = world.hqR;
     for (let y = r.gy - 1; y <= r.gy + r.ph; y++) for (let x = r.gx - 1; x <= r.gx + r.pw; x++) if (x >= 0 && y >= 0 && x < world.w && y < world.h) paintTile(x, y);
-    paintDecals(); groundDirty = true; dirtyR = null; groundTex.needsUpdate = true; // a whole-yard change: send it all
+    paintDecals(); groundDirty = true; dirtyRs = []; groundTex.needsUpdate = true; // a whole-yard change: send it all
     buildFences(); buildSheds();
   }
   function setTile(tx, ty) {
@@ -2860,9 +2866,13 @@
   }
 
   // ---------- per-frame object sync ----------
-  function syncList(list, map, make, update) {
+  // keep (optional): only things near the camera get a 3D object at all. A map-wide forest kept as tens of thousands of
+  // hidden objects made every frame walk the whole scene graph and held hundreds of MB; models are cached, so making
+  // one as it comes into range is cheap.
+  function syncList(list, map, make, update, keep) {
     for (const o of list) {
       let m = map.get(o.id);
+      if (keep && !keep(o)) { if (m) { scene.remove(m); map.delete(o.id); } continue; }
       if (!m) { m = make(o); map.set(o.id, m); scene.add(m); }
       m.userData.seen = frameNo;
       update(o, m);
@@ -2916,7 +2926,7 @@
         g.quaternion.copy(qa);
         g.position.y += (t.trunkR / TS) * 0.6 * e;
       }
-    });
+    }, (t) => t.state !== 'gone' && inView(U(t.x), U(t.y), 16));
   }
   const grabV = new THREE.Vector3();
   function syncSmall(S) {
@@ -2955,21 +2965,22 @@
       m.position.set(U(s.x), gh(s.x, s.y) - s.hp * 0.22, U(s.y));
       const r = (s.r / TS) * 2;
       m.scale.set(r, 1, r);
-    });
+    }, (s) => inView(U(s.x), U(s.y), 12));
     syncList(world.bushes, meshes.bushes, (b) => model(bushGeo(b.seed)), (b, m) => {
       m.visible = inView(U(b.x), U(b.y));
       m.position.set(U(b.x), gh(b.x, b.y), U(b.y));
       m.scale.setScalar((b.r / 14) * (1 - (b.hp || 0) * 0.6));
-    });
-    syncList(world.plants, meshes.plants, (p) => model(plantGeo(p.color)), (p, m) => { m.position.set(U(p.x), gh(p.x, p.y), U(p.y)); m.visible = inView(U(p.x), U(p.y)); });
+    }, (b) => inView(U(b.x), U(b.y), 12));
+    syncList(world.plants, meshes.plants, (p) => model(plantGeo(p.color)), (p, m) => { m.position.set(U(p.x), gh(p.x, p.y), U(p.y)); m.visible = inView(U(p.x), U(p.y)); }, (p) => inView(U(p.x), U(p.y), 12));
     syncList(world.houses.map((h) => Object.assign(h, { id: h.id || (h.id = 'h' + HC.uid()) })), meshes.houses, (h) => {
-      const m = model(houseGeo(h)); m.userData.dmg = h.damaged.length;
+      if (!h._geo || h._geo.dmg !== h.damaged.length) { if (h._geo) h._geo.g.dispose(); Object.defineProperty(h, '_geo', { value: { g: houseGeo(h), dmg: h.damaged.length }, writable: true, configurable: true, enumerable: false }); } // built once, reused each time it comes back into view
+      const m = model(h._geo.g); m.userData.dmg = h.damaged.length;
       if (h.facing === -1) m.rotation.y = Math.PI;
       return m;
     }, (h, m) => {
       if (m.userData.dmg !== h.damaged.length) { meshes.houses.delete(h.id); scene.remove(m); return; }
       m.position.set(U(h.x + h.w / 2), ghPad(h.x, h.y, h.w, h.h), U(h.y + h.h / 2));
-    });
+    }, (h) => inView(U(h.x + h.w / 2), U(h.y + h.h / 2), 24));
     if (saleSign) { const r = world.yards.find((y) => y.id === 'ridge'); saleSign.visible = !r.owned; }
     // see through a shed roof when what you're controlling is under it
     const au = S.units[S.active];
@@ -3011,6 +3022,42 @@
       const BK = '#222325', p = [Pm('box', '#3a3b3d', [0.45, 0.5, 0], [0.9, 0.08, 0.08]), Pm('box', '#3a3b3d', [0, 0.38, 0], [0.55, 0.06, 0.95])];
       for (let i = 0; i < 5; i++) { const y = 0.6 + i * 0.12, w = 0.42 + i * 0.12; p.push(Pm('box', BK, [0, y, 0], [w, 0.12, 1.1])); } // tapered hopper
       p.push(Pm('box', '#e6e3da', [0, 1.21, 0], [0.92, 0.03, 1.12]), Pm('cyl', '#2a2b2d', [-0.05, 0.3, 0], [0.42, 0.03, 0.42]), Pm('box', '#c9cdd2', [-0.05, 0.31, 0], [0.38, 0.01, 0.04]), Pm('box', '#c42a24', [-0.48, 0.95, 0], [0.02, 0.12, 0.5]));
+      return build(p);
+    },
+    vbox: () => { // bed-mount V-box salt spreader, after the photo: yellow poly hopper, black tarp, black steel frame with triangle gussets,
+      // a drag conveyor in the trough feeding a rear chute and spinner, an engine box up front and a rear light bar. Origin: bed floor, centre; +x toward the cab.
+      const Y = '#f2c318', YD = '#d6a912', BK = '#1d1e20', ST = '#2c2e31', L = 2.2, p = [];
+      const tilt = Math.atan2(0.68, 0.88); // V sides: 0.5 m wide trough at 0.26 m, 1.86 m wide at the lip (1.14 m)
+      for (const s2 of [1, -1]) {
+        p.push(Pm('box', Y, [0, 0.7, s2 * 0.59], [L, 1.12, 0.06], [s2 * tilt, 0, 0])); // sloped poly side
+        for (const x of [-0.75, -0.25, 0.25, 0.75]) p.push(Pm('box', YD, [x, 0.7, s2 * 0.62], [0.07, 1.08, 0.03], [s2 * tilt, 0, 0])); // moulded ribs
+        p.push(Pm('box', Y, [0, 1.15, s2 * 0.93], [L, 0.08, 0.08])); // rolled lip
+        p.push(Pm('box', ST, [0, 0.06, s2 * 0.5], [2.3, 0.12, 0.1]), Pm('box', ST, [0, 0.05, s2 * 0.98], [2.33, 0.1, 0.07]), Pm('box', ST, [0, 1.2, s2 * 0.98], [2.36, 0.07, 0.07])); // inner skid, outer bottom rail, top rail
+        for (const x of [1.13, -1.13]) {
+          p.push(Pm('box', ST, [x, 0.63, s2 * 0.98], [0.07, 1.14, 0.07])); // corner post
+          const sx = Math.sign(x); // triangle gusset in the side frame: a diagonal from the post down to the bottom rail, filled in with plate
+          p.push(Pm('box', ST, [x - sx * 0.27, 0.36, s2 * 0.98], [0.06, 0.72, 0.05], [0, 0, sx * 0.64]));
+          for (let k = 0; k < 4; k++) { const h = 0.12 + k * 0.13, w = 0.46 * (1 - k / 4); p.push(Pm('box', BK, [x - sx * (w / 2 + 0.03), h, s2 * 0.985], [w, 0.13, 0.03])); }
+        }
+        p.push(Pm('box', ST, [0, 0.6, s2 * 0.88], [2.2, 0.05, 0.05], [s2 * tilt, 0, 0])); // side brace along the hopper
+      }
+      for (const x of [L / 2, -L / 2]) for (let i = 0; i < 6; i++) { const y = 0.3 + i * 0.17, w = 0.5 + (i + 0.5) * 0.235; p.push(Pm('box', Y, [x, y, 0], [0.05, 0.18, w])); } // tapered end walls
+      p.push(Pm('box', '#3b3d40', [0, 0.2, 0], [L + 0.1, 0.12, 0.52]), ...[-0.9, -0.3, 0.3, 0.9].map((x) => Pm('box', ST, [x, 0.07, 0], [0.08, 0.1, 2.0]))); // conveyor trough, cross members
+      p.push(Pm('box', BK, [0, 1.25, 0], [L + 0.1, 0.03, 1.9]), Pm('cyl', BK, [0, 1.27, 0.94], [0.07, L + 0.1, 0.07], [0, 0, Math.PI / 2]), Pm('box', '#2a2b2d', [-0.35, 1.27, 0], [0.04, 0.02, 1.9])); // roll tarp, roll bar, strap
+      p.push(Pm('box', '#4a4d52', [1.28, 0.42, 0.38], [0.36, 0.5, 0.5]), Pm('box', '#2a2c2f', [1.28, 0.7, 0.38], [0.3, 0.06, 0.4]), Pm('cyl', '#8a8f95', [1.2, 0.78, 0.55], [0.05, 0.16, 0.05]), // engine box, cover, exhaust
+        Pm('box', '#1b1c1e', [1.28, 0.36, -0.3], [0.3, 0.34, 0.3])); // fuel tank
+      p.push(Pm('box', '#3b3d40', [-1.24, 0.15, 0], [0.22, 0.16, 0.36]), Pm('box', ST, [-1.36, -0.12, 0], [0.18, 0.5, 0.3], [0, 0, -0.3]), // conveyor outlet, drop chute
+        Pm('box', ST, [-1.48, -0.44, 0], [0.1, 0.1, 0.5]), Pm('cyl', BK, [-1.5, -0.52, 0], [0.5, 0.03, 0.5]), // spinner mount, spinner disc
+        ...[0, 1, 2, 3].map((k) => Pm('box', '#c9cdd2', [-1.5, -0.49, 0], [0.44, 0.04, 0.02], [0, k * Math.PI / 4, 0])), // fins
+        Pm('box', ST, [-1.62, -0.38, 0], [0.04, 0.2, 0.6]), Pm('cyl', '#3b3d40', [-1.5, -0.4, 0], [0.12, 0.1, 0.12])); // deflector, hydraulic motor
+      p.push(Pm('box', ST, [-1.17, 0.95, 0], [0.06, 0.06, 1.9]), // rear light bar
+        ...[1, -1].flatMap((s2) => [Pm('box', '#d42a20', [-1.21, 0.95, s2 * 0.7], [0.02, 0.1, 0.22]), Pm('box', '#f2a21b', [-1.21, 0.95, s2 * 0.4], [0.02, 0.08, 0.14])]),
+        Pm('box', '#f2a21b', [-1.1, 1.36, 0.8], [0.12, 0.1, 0.12])); // amber strobe on the tarp frame
+      return build(p);
+    },
+    vboxLegs: () => { // the four jack stands it sits on off the truck (bed height)
+      const ST = '#2c2e31', p = [];
+      for (const x of [0.95, -0.95]) for (const z of [0.5, -0.5]) p.push(Pm('box', ST, [x, -0.55, z * 1.0], [0.08, 1.1, 0.08]), Pm('box', ST, [x, -1.08, z], [0.24, 0.03, 0.24]), Pm('box', ST, [x, -0.4, z * 1.25], [0.05, 0.05, 0.3]));
       return build(p);
     },
     pusher: () => { // 8 ft skid steer snow pusher, after the photo: orange box, a curved moldboard, deep side plates with steel shoes, brace tubes, rubber edge
@@ -3089,6 +3136,7 @@
         if (a.kind === 'mulcher') { const d = model(cache('skidDrum', () => drumGeo(0.25, 1.98, '#e8a21a', '#2b2b2b', 6, 9))); d.position.set((2.8 - PLATE[0]) * MM, (-1.58 - PLATE[1]) * MM, 0); o.add(d); o.userData.drum = d; }
       }
       if (o.userData.drum) { const hu = a.on && S.units[a.on]; if (hu && hu.working) o.userData.drum.rotation.z -= 0.55; }
+      if (a.kind === 'vbox' && !o.userData.legs) { const l = model(attGeo('vboxLegs')); o.add(l); o.userData.legs = l; }
       const host = a.on && !a.on.startsWith('trailer:') && !a.on.startsWith('truck:') && unitObjs[a.on];
       if (host && a.kind === 'pusherXL' && host.userData.loaderArm) { // the loader snow box rides on the loader arms, swallowing the bucket
         if (o.parent !== host.userData.loaderArm) host.userData.loaderArm.add(o);
@@ -3107,12 +3155,13 @@
       } else {
         if (o.parent !== scene) scene.add(o);
         const deck = a.on && a.on.startsWith('trailer:') ? S.trailers.find((t) => t.id === a.on.slice(8)) : null;
-        const lift = a.kind === 'bushhog' ? (host ? (S.units[a.on].armT || 0) * 0.5 * MM : 0) : a.kind === 'truckplow' ? (host ? (S.units[a.on].plowT || 0) * 0.45 * MM : 0) : a.kind === 'spreader' || a.kind === 'pusherXL' ? 0 : 0.3 * MM; // a raised truck plow rides 45 cm up
+        const lift = a.kind === 'bushhog' ? (host ? (S.units[a.on].armT || 0) * 0.5 * MM : 0) : a.kind === 'truckplow' ? (host ? (S.units[a.on].plowT || 0) * 0.45 * MM : 0) : a.kind === 'spreader' || a.kind === 'pusherXL' ? 0 : a.kind === 'vbox' ? 1.1 * MM : 0.3 * MM; // a raised truck plow rides 45 cm up; the V-box sits at bed height (in the bed, or up on its stands)
         const hu = host && S.units[a.on], hostDeck = hu ? S.trailers.find((t) => (hu.on ? t.id === hu.on.id : HC.Units.onDeck(t, hu))) : null; // riding with its tractor
         const dk = deck || (hostDeck && HC.RIDES(hu.kind) ? hostDeck : null), bed = a.on && a.on.startsWith('truck:') ? (HC.baseOf(a.on.slice(6)) === 'dually' ? 1.5 : 1.1) * MM : 0;
         o.position.set(U(a.x), gh(a.x, a.y) + (dk ? (DECK_H[dk.kind] || 0.6) * MM : 0) + bed + lift, U(a.y));
         o.rotation.set(0, -a.a, a.kind === 'bushhog' && host ? (S.units[a.on].armT || 0) * 0.12 : 0);
         if (a.kind === 'bushhog' && host && S.units[a.on].working) o.position.y += HC.rand(-0.004, 0.004);
+        if (o.userData.legs) o.userData.legs.visible = !host; // stands fold away once it's chained in the bed
         o.visible = true;
       }
     }
@@ -3993,8 +4042,10 @@
       const next = curQ === 'ultra' ? 'high' : 'low'; setQuality(next);
       if (HC.company) { HC.company.prefs = HC.company.prefs || {}; HC.company.prefs.gfx = next; }
       HC.Game && HC.Game.toast && HC.Game.toast(`Graphics set to ${next} to keep it smooth (change it on the phone).`);
-      if (next === 'low') aqDone = true;
-    }
+    } else if (avg > 40 && curQ === 'low') { // still struggling on low: draw at 80% resolution and let the browser scale it up (this session only)
+      renderer.setPixelRatio(0.8 * Math.min(1, window.devicePixelRatio || 1)); if (typeof resize === 'function') try { resize(); } catch (e) { /* keep going */ }
+      aqDone = true;
+    } else if (curQ === 'low' && avg <= 40) aqDone = true;
   }
   function frame(S) {
     const now = performance.now(), dt = Math.min(0.05, (now - lastT) / 1000);
@@ -4008,7 +4059,7 @@
     syncTrees(S); syncUnits(V); syncSmall(V); syncStand(); syncSaw(S); syncAttachments(V); syncJob(S); syncAim(S); syncParticles(S); syncGrass(S, dt); syncMowMarks(S, dt); syncPallets(S); syncNight(S);
     weather(S, dt);
     if (groundDirty && now - lastUpload > 120) { uploadGround(now); groundDirty = false; lastUpload = now; }
-    if (mipDirty && now - lastMip > 500) refreshMips(now);
+    if (mipDirty && now - lastMip > 20000 && now - lastUpload > 1500) refreshMips(now); // only the far haze levels are behind; catch them up when things go quiet
     renderer.render(scene, camera);
     drawOverlay(S);
   }
@@ -4130,23 +4181,43 @@
 
   // send only the changed rectangle of the ground picture to the GPU (the whole thing is ~100 MB on the big map)
   let patchCv = null;
+  // send just the changed patches, with their own mipmap levels: the blurred copies the GPU uses a little way off.
+  // Patches are widened to 64-pixel blocks so every level up to 6 lines up exactly; the tiny levels past that (a far
+  // haze of a few dozen pixels) catch up now and then with one full rebuild.
+  const MIPB = 64, MIPL = 6;
+  let mipCv = [];
   function uploadGround(now) {
-    const props = renderer.properties.get(groundTex), tex = props && props.__webglTexture, r = dirtyR;
-    dirtyR = null;
-    if (!tex || !r || groundTex.needsUpdate) { groundTex.needsUpdate = true; return; }
-    const W = world, x0 = Math.max(0, r[0]), y0 = Math.max(0, r[1]), x1 = Math.min(W.w - 1, r[2]), y1 = Math.min(W.h - 1, r[3]);
-    const x = x0 * G, y = y0 * G, w = (x1 - x0 + 1) * G, h = (y1 - y0 + 1) * G;
-    if (w <= 0 || h <= 0) return;
+    const props = renderer.properties.get(groundTex), tex = props && props.__webglTexture, rs = dirtyRs;
+    dirtyRs = [];
+    if (!tex || !rs.length || groundTex.needsUpdate) { groundTex.needsUpdate = true; return; }
+    const W = world, GW = groundCanvas.width, GH = groundCanvas.height, mips = groundTex.generateMipmaps !== false && renderer.capabilities.isWebGL2; // WebGL1 keeps no mip levels on a texture this shape
     try {
       const gl = renderer.getContext();
-      if (!patchCv) patchCv = document.createElement('canvas');
-      if (patchCv.width !== w || patchCv.height !== h) { patchCv.width = w; patchCv.height = h; }
-      const pc = patchCv.getContext('2d'); pc.clearRect(0, 0, w, h); pc.drawImage(groundCanvas, x, y, w, h, 0, 0, w, h); // copy the patch (no pixel readback)
-      const img = patchCv;
       renderer.state.bindTexture(gl.TEXTURE_2D, tex);
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
-      gl.texSubImage2D(gl.TEXTURE_2D, 0, x, groundCanvas.height - y - h, gl.RGBA, gl.UNSIGNED_BYTE, img);
-      mipDirty = true;
+      for (const r of rs) {
+        const tx0 = Math.max(0, r[0]), ty0 = Math.max(0, r[1]), tx1 = Math.min(W.w - 1, r[2]), ty1 = Math.min(W.h - 1, r[3]);
+        if (tx1 < tx0 || ty1 < ty0) continue;
+        let x = tx0 * G, y = ty0 * G, x2 = (tx1 + 1) * G, y2 = (ty1 + 1) * G;
+        if (mips) { x = Math.floor(x / MIPB) * MIPB; y = Math.floor(y / MIPB) * MIPB; x2 = Math.min(GW, Math.ceil(x2 / MIPB) * MIPB); y2 = Math.min(GH, Math.ceil(y2 / MIPB) * MIPB); }
+        let w = x2 - x, h = y2 - y;
+        if (w <= 0 || h <= 0) continue;
+        let src = mipCv[0] || (mipCv[0] = document.createElement('canvas'));
+        if (src.width !== w || src.height !== h) { src.width = w; src.height = h; }
+        let c2 = src.getContext('2d'); c2.clearRect(0, 0, w, h); c2.drawImage(groundCanvas, x, y, w, h, 0, 0, w, h); // copy the patch (no pixel readback)
+        gl.texSubImage2D(gl.TEXTURE_2D, 0, x, GH - y - h, gl.RGBA, gl.UNSIGNED_BYTE, src);
+        if (!mips) continue;
+        for (let L = 1; L <= MIPL; L++) {
+          const lw = Math.floor(w / 2), lh = Math.floor(h / 2), LH = Math.max(1, Math.floor(GH / (1 << L)));
+          if (lw < 1 || lh < 1) break;
+          const dst = mipCv[L] || (mipCv[L] = document.createElement('canvas'));
+          if (dst.width !== lw || dst.height !== lh) { dst.width = lw; dst.height = lh; }
+          const dc = dst.getContext('2d'); dc.imageSmoothingEnabled = true; dc.clearRect(0, 0, lw, lh); dc.drawImage(src, 0, 0, w, h, 0, 0, lw, lh); // halving = the 2x2 average the GPU would take
+          gl.texSubImage2D(gl.TEXTURE_2D, L, x >> L, LH - (y >> L) - lh, gl.RGBA, gl.UNSIGNED_BYTE, dst);
+          src = dst; w = lw; h = lh;
+        }
+        mipDirty = true;
+      }
     } catch (e) { groundTex.needsUpdate = true; }
   }
   // the far-away (mipmap) levels catch up a couple of times a second

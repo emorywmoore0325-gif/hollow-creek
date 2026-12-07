@@ -244,6 +244,7 @@
       const near = S.trailers.filter((t) => !t.hitch && !isBed(t) && !(HC.EQUIP[t.kind] && HC.EQUIP[HC.baseOf(t.kind)].fixed)).map((t) => { const h = hitchPt(u, t); return { t, d: HC.dist(coupler(t).x, coupler(t).y, h.x, h.y) }; }).sort((a, b) => a.d - b.d)[0];
       return HC.Game.toast(near && near.d < 160 ? `Back the hitch up to the ${HC.TRAILERS[near.t.kind].name.toLowerCase()}'s coupler (${Math.round(near.d / TS * 3)} m off).` : 'No trailer behind you. Back up to a trailer coupler and press R.');
     }
+    if (HC.TRAILERS[best.kind].gooseneck && HC.hasVbox && HC.hasVbox(u.kind)) return HC.Game.toast('The V-box spreader sits over the gooseneck ball. Unhook the V-box first (Q).', 'warn');
     if (HC.TRAILERS[best.kind].gooseneck && HC.deckLoad(S, u, true) > 0) return HC.Game.toast('Clear the truck bed first: the gooseneck ball is in there.', 'warn');
     if (HC.TRAILERS[best.kind].gooseneck && !HC.EQUIP[HC.baseOf(u.kind)].gooseneck) return HC.Game.toast(`The ${HC.TRAILERS[best.kind].name.toLowerCase()} needs a gooseneck ball in the bed: the flatbed pickups and the dually pull it.`, 'warn');
     if (HC.TRAILERS[best.kind].heavy && !HC.EQUIP[HC.baseOf(u.kind)].heavyHaul) return HC.Game.toast('The lowboy is too heavy for this truck. The semi or the heavy-haul tractor pulls it.', 'warn');

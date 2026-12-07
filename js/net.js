@@ -24,7 +24,10 @@
     c.on('data', (d) => h.data.forEach((f) => f(typeof d === 'string' ? JSON.parse(d) : d)));
     c.on('close', () => h.close.forEach((f) => f()));
     c.on('error', () => h.close.forEach((f) => f()));
-    return { id: c.peer, send: (o) => { try { c.send(JSON.stringify(o)); } catch (e) { /* closed */ } }, on: (ev, f) => h[ev].push(f), close: () => c.close() };
+    // busy: the data channel still has a backlog queued. State updates wait a beat rather than pile up behind it
+    // (a growing queue is what makes a slow link feel laggy: every update arrives later than the last)
+    const busy = () => { const dc = c.dataChannel || c._dc; return !!dc && dc.bufferedAmount > 64 * 1024; };
+    return { id: c.peer, send: (o) => { try { c.send(JSON.stringify(o)); } catch (e) { /* closed */ } }, busy, on: (ev, f) => h[ev].push(f), close: () => c.close() };
   }
   function localHost(code, onConn) {
     const ch = new BroadcastChannel('hc-' + code), conns = {};
@@ -93,7 +96,7 @@
   function snapshotState() {
     const s = S(), W = HC.world;
     shadowTiles = W.tiles.slice();
-    prevTree = W.trees.map(treeSig);
+    prevTree = W.trees.map((t) => (treeDefault(t) ? null : treeSig(t))); // null: an untouched standing tree (most of the map)
     prevBush = new Map(W.bushes.map((b) => [bushKey(b), b.hp || 0]));
   }
   // the full picture a newly joined guest needs
@@ -288,13 +291,15 @@
     return true;
   };
   let itemAcc = 0;
+  const isBusy = (q) => !!(q.conn && q.conn.busy && q.conn.busy());
   function hostTick(dt) {
     frameRemote(dt);
     ownAcc += dt;
-    if (ownAcc >= OWN_RATE && ownPlayers().length) { ownAcc = 0; flushOwn(); }
+    if (ownAcc >= OWN_RATE && ownPlayers().length && !ownPlayers().some(isBusy)) { ownAcc = 0; flushOwn(); } // changes keep collecting until the link catches up
     tickAcc += dt;
     const partners = Object.values(Net.players).filter((q) => q.mode !== 'own');
     if (tickAcc < TICK || !partners.length) { if (!partners.length) events = []; return; }
+    if (partners.some(isBusy)) return; // the next tick carries everything that changed meanwhile
     tickAcc = 0;
     const s = S(), W = HC.world, C = HC.company;
     const units = {};
@@ -308,7 +313,11 @@
     const trailers = s.trailers.filter((t) => !HC.EQUIP[t.kind] || HC.EQUIP[t.kind].move !== 'tow').map((t) => Object.assign(prim(t), { cg: t.cargo ? t.cargo.map((c) => c.kind) : [] }));
     // world changes since the last tick
     const tc = [];
-    W.trees.forEach((t, i) => { const sg = treeSig(t); if (sg !== prevTree[i]) { prevTree[i] = sg; tc.push([i, prim(t)]); } });
+    for (let i = 0; i < W.trees.length; i++) { // untouched standing trees are skipped without building their signature: 12,000 strings 15 times a second was most of a tick
+      const t = W.trees[i];
+      if (treeDefault(t)) { if (prevTree[i] !== null) { prevTree[i] = null; tc.push([i, prim(t)]); } continue; }
+      const sg = treeSig(t); if (sg !== prevTree[i]) { prevTree[i] = sg; tc.push([i, prim(t)]); }
+    }
     const cur = new Map(W.bushes.map((b) => [bushKey(b), b.hp || 0])), brm = [], bhp = [];
     for (const [k] of prevBush) if (!cur.has(k)) brm.push(k);
     for (const [k, hp] of cur) if (prevBush.get(k) !== hp) bhp.push([k, hp]);
@@ -736,7 +745,7 @@
   function peerTick(dt) {
     frameRemote(dt);
     ownAcc += dt;
-    if (ownAcc < OWN_RATE || !conn) return;
+    if (ownAcc < OWN_RATE || !conn || (conn.busy && conn.busy())) return;
     ownAcc = 0;
     conn.send(presence(true));
   }

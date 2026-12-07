@@ -83,13 +83,15 @@
     pusher: ['skid', 'tractor'], // every skid steer and compact track loader on the quick-attach, or the tractor
     pusherXL: ['loader'], // the big snow box: wheel loader only
     spreader: ['truck', 'truck2', 'dually', 'dumptruck', 'dumptruck2', 'dumptruck3', 'servicetruck'],
+    vbox: HC.FLATBEDS || ['truck', 'truck2'], // the bed-mount V-box sits on the flatbed pickups' flat beds only
   };
   const fitsOf = (id) => (k) => FIT[id].includes(HC.baseOf(k)) && !!HC.EQUIP[k];
-  HC.ATT_FITS = Object.assign(HC.ATT_FITS || {}, { truckplow: fitsOf('truckplow'), pusher: fitsOf('pusher'), pusherXL: fitsOf('pusherXL'), spreader: fitsOf('spreader') });
+  HC.ATT_FITS = Object.assign(HC.ATT_FITS || {}, { truckplow: fitsOf('truckplow'), pusher: fitsOf('pusher'), pusherXL: fitsOf('pusherXL'), spreader: fitsOf('spreader'), vbox: fitsOf('vbox') });
   HC.winterFits = (id) => Object.keys(HC.EQUIP).filter((k) => !k.includes('_') && fitsOf(id)(k) && HC.EQUIP[k].move).map((k) => HC.EQUIP[k].short);
   HC.ATT_POINT = Object.assign(HC.ATT_POINT || {}, {
     truckplow: (u) => { const d = Math.min(52, (u.r || 16) * 2.1 + 6); return { x: u.x + Math.cos(u.a) * d, y: u.y + Math.sin(u.a) * d }; }, // the blade just ahead of the bumper
     spreader: (u) => { const d = -Math.min(50, (u.r || 16) * 2.05 + 5); return { x: u.x + Math.cos(u.a) * d, y: u.y + Math.sin(u.a) * d }; }, // behind the tailgate
+    vbox: (u) => ({ x: u.x - Math.cos(u.a) * 17, y: u.y - Math.sin(u.a) * 17 }), // centred on the flat bed
     pusherXL: (u) => { const d = (u.r || 26) + 16; return { x: u.x + Math.cos(u.a) * d, y: u.y + Math.sin(u.a) * d }; },
   });
   HC.WINTER = { truckplow: { w: 2.8 }, pusher: { w: 2.44 }, pusherXL: { w: 4.3 } };
@@ -102,22 +104,28 @@
       help: 'A 14 ft snow box for the wheel loader: tall, deep and heavy. Drive the loader up square to it with the bucket down and press Q to lock it on. Moves a parking lot of snow in a few passes and stacks it in big heaps.' },
     spreader: { name: 'Tailgate Salt Spreader', short: 'Salt spreader', noUnit: true, price: 2400, attachTo: 'truck',
       help: 'A receiver-mount salt spreader. Back the truck up to it and press Q. Fill it with rock salt at the landscape supply pickup area (E), then it salts plowed pavement behind you.' },
+    vbox: { name: 'V-Box Salt Spreader (bed-mount, 2 yd poly hopper)', short: 'V-box spreader', noUnit: true, price: 9800, attachTo: 'truck',
+      help: 'A bed-mount V-box: a yellow poly hopper on a steel frame with a tarp, a conveyor feeding a rear spinner and its own light bar. Fits only the flatbed pickups. Back the truck up so the bed sits over it and press Q. Holds 60 units of rock salt (the tailgate spreader holds 24) and throws a wider pattern. It takes up the whole bed: no pallets, attachments or gooseneck while it\'s on.' },
   });
   HC.BLURB.truckplow = `Front-mount V-plow. Works on: ${HC.winterFits('truckplow').join(', ')}.`;
   HC.BLURB.pusher = `Snow pusher box. Works on: ${HC.winterFits('pusher').join(', ')}.`;
   HC.BLURB.pusherXL = `14 ft loader snow box. Works on: ${HC.winterFits('pusherXL').join(', ')}.`;
   HC.BLURB.spreader = `Receiver salt spreader. Works on: ${HC.winterFits('spreader').join(', ')}.`;
-  HC.ATT_T = Object.assign(HC.ATT_T || {}, { truckplow: 0.45, pusher: 0.35, pusherXL: 1.1, spreader: 0.2 });
+  HC.BLURB.vbox = `Bed-mount V-box: holds 60 units of salt and spreads wider. Works on: ${HC.winterFits('vbox').join(', ')}.`;
+  HC.ATT_T = Object.assign(HC.ATT_T || {}, { truckplow: 0.45, pusher: 0.35, pusherXL: 1.1, spreader: 0.2, vbox: 0.45 });
   HC.ATT_DELIVERY = Object.assign(HC.ATT_DELIVERY || {}, {
     truckplow: 'V-plow delivered to your yard. Drive a pickup or dump truck nose-up to it and press Q.',
     pusher: 'Snow pusher delivered to your yard. Skid steer: drop the grapple (Q) and pick the pusher up (Q). Tractor: drive up square to it and press Q.',
     pusherXL: 'Loader snow box delivered to your yard. Drive the wheel loader up square to it with the bucket down and press Q.',
     spreader: 'Salt spreader delivered to your yard. Back a pickup or dump truck up to it and press Q. Salt is at the landscape supply.',
+    vbox: 'V-box spreader delivered to your yard. Back a flatbed pickup up so the bed sits over it (empty bed, no gooseneck) and press Q. Salt is at the landscape supply.',
   });
-  HC.SALT_PRICE = 16; HC.SALT_CAP = 24; // per unit (a few bags); a spreader holds 24
+  HC.SALT_PRICE = 16; HC.SALT_CAP = 24; HC.VBOX_CAP = 60; // per unit (a few bags); a tailgate spreader holds 24, the V-box 60
   const onUnit = (k, kind) => HC.session && (HC.session.attachments || []).find((a) => a.on === k && a.kind === kind);
   HC.hasPlow = (k) => !!(onUnit(k, 'truckplow') || onUnit(k, 'pusher') || onUnit(k, 'pusherXL'));
-  HC.hasSpreader = (k) => !!onUnit(k, 'spreader');
+  HC.hasVbox = (k) => !!onUnit(k, 'vbox');
+  HC.hasSpreader = (k) => !!(onUnit(k, 'spreader') || onUnit(k, 'vbox'));
+  HC.saltCap = (k) => (HC.hasVbox(k) ? HC.VBOX_CAP : HC.SALT_CAP);
   // Q in a truck: hook up or drop a plow or spreader
   const baseMode = U.mode;
   U.mode = function (u, S) {
@@ -191,8 +199,8 @@
   }
   HC.snowAhead = (u) => u.blade || 0;
   function saltAt(u, S) {
-    const W = S.lot, c = Math.cos(u.a), s = Math.sin(u.a), back = (u.r || 14) * 1.15, bx = u.x - c * back, by = u.y - s * back; let n = 0;
-    for (let o = -22; o <= 22; o += 6) for (let d = 0; d <= 12; d += 6) {
+    const W = S.lot, c = Math.cos(u.a), s = Math.sin(u.a), back = (u.r || 14) * 1.15, bx = u.x - c * back, by = u.y - s * back, w = HC.hasVbox(u.kind) ? 34 : 22; let n = 0; // the V-box spinner throws about 6.5 m, the tailgate one about 4
+    for (let o = -w; o <= w; o += 6) for (let d = 0; d <= 12; d += 6) {
       const x = bx - s * o - c * d, y = by + c * o - s * d, tx = Math.floor(x / TS), ty = Math.floor(y / TS), i = ty * W.w + tx;
       if (!W.snowUnder || !W.snowUnder.has(i)) continue; // only the pavement on a snow job
       const t = HC.Lot.tile(W, x, y); if (t === T.SNOW || t === T.SALT) continue;
@@ -220,6 +228,7 @@
       const n = backDrag(u, S); if (n || u.blade) u.v *= 1 - Math.min(0.4, (n * 0.4 + (u.blade || 0) * 0.04) * dt); u.dragging = true;
       if (active) HC.Game.hintOnce('Back-dragging: the blade pulls the snow along as you reverse. Stop or lift the plow (T) to leave the pile.');
     } else if (HC.hasPlow(u.kind) && u.blade > 0 && (Math.abs(u.v || 0) <= 0.5 || (truckPlow && !bladeDown))) { dropBlade(u, S); u.dragging = false; }
+    if (HC.hasSpreader(u.kind) && (u.salt || 0) > HC.saltCap(u.kind)) u.salt = HC.saltCap(u.kind); // a V-box swapped for the smaller spreader spills the extra
     if (HC.hasSpreader(u.kind) && Math.abs(u.v || 0) > 3) {
       if ((u.salt || 0) > 0) saltAt(u, S);
       else if (active && S.job && S.job.type === 'snow_plowing') HC.Game.hintOnce('The spreader is empty. Fill it at the landscape supply pickup area (park there and press E).');
@@ -230,7 +239,7 @@
   const baseInteract = U.interact;
   U.interact = function (u, S) {
     if (u && HC.hasSpreader(u.kind) && inPickup(u)) {
-      const room = HC.SALT_CAP - Math.floor(u.salt || 0);
+      const room = HC.saltCap(u.kind) - Math.floor(u.salt || 0);
       if (room <= 0) return HC.Game.toast('The spreader is full of salt.');
       const n = Math.min(room, Math.floor(C().money / HC.SALT_PRICE)); if (n <= 0) return HC.Game.toast(`Salt is ${HC.money(HC.SALT_PRICE)} a unit. Not enough money.`, 'warn');
       C().money -= n * HC.SALT_PRICE; if (S.job) S.costs.fuel += n * HC.SALT_PRICE; u.salt = (u.salt || 0) + n; S.time += 6;
@@ -242,7 +251,7 @@
   HC.fillSalt = function () {
     const S = HC.session, u = Object.values(S.units).find((q) => HC.hasSpreader(q.kind) && inPickup(q));
     if (!u) return `Park a truck with a salt spreader at ${HC.world.supply ? HC.world.supply.name : 'the landscape supply'} first (the salt shed is on the supply lot).`;
-    const room = HC.SALT_CAP - Math.floor(u.salt || 0); if (room <= 0) return 'The spreader is already full.';
+    const room = HC.saltCap(u.kind) - Math.floor(u.salt || 0); if (room <= 0) return 'The spreader is already full.';
     const n = Math.min(room, Math.floor(C().money / HC.SALT_PRICE)); if (n <= 0) return 'Not enough money for salt.';
     C().money -= n * HC.SALT_PRICE; u.salt = (u.salt || 0) + n; S.time += 6; HC.Audio.cash(); HC.Save.save();
     return `The supply's loader dumped ${n} units of rock salt into the ${HC.EQUIP[u.kind].short.toLowerCase()}'s spreader: ${HC.money(n * HC.SALT_PRICE)}.`;
@@ -250,9 +259,9 @@
   HC.saltTruckHere = () => Object.values(HC.session.units).some((q) => HC.hasSpreader(q.kind) && inPickup(q));
   const baseHint = U.hint;
   U.hint = function (u, S) {
-    if (u && HC.hasSpreader(u.kind) && inPickup(u)) return `E: fill the salt spreader (${Math.floor(u.salt || 0)}/${HC.SALT_CAP}, ${HC.money(HC.SALT_PRICE)} a unit)`;
+    if (u && HC.hasSpreader(u.kind) && inPickup(u)) return `E: fill the salt spreader (${Math.floor(u.salt || 0)}/${HC.saltCap(u.kind)}, ${HC.money(HC.SALT_PRICE)} a unit)`;
     const h = baseHint.apply(this, arguments);
-    if (u && (HC.hasPlow(u.kind) || HC.hasSpreader(u.kind))) return `${h}${HC.hasPlow(u.kind) ? (U.isTruck(u.kind) ? (u.plowT > 0.15 ? ' · Plow up (G: lower)' : ' · Plow down (T: raise)') : (u.armT > 0.3 ? ' · Pusher up (G: lower)' : ' · Pusher down')) : ''}${HC.hasSpreader(u.kind) ? ` · Salt ${Math.floor(u.salt || 0)}/${HC.SALT_CAP}` : ''}`;
+    if (u && (HC.hasPlow(u.kind) || HC.hasSpreader(u.kind))) return `${h}${HC.hasPlow(u.kind) ? (U.isTruck(u.kind) ? (u.plowT > 0.15 ? ' · Plow up (G: lower)' : ' · Plow down (T: raise)') : (u.armT > 0.3 ? ' · Pusher up (G: lower)' : ' · Pusher down')) : ''}${HC.hasSpreader(u.kind) ? ` · Salt ${Math.floor(u.salt || 0)}/${HC.saltCap(u.kind)}` : ''}`;
     return h;
   };
 
