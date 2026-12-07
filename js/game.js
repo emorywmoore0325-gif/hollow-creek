@@ -1049,7 +1049,7 @@
     const C = HC.company;
     if (HC.Net && HC.Net.role === 'peer') return; // in co-op the host's board is everyone's board
     const now = boardNow(S);
-    if (S.nextBoard && now < S.nextBoard && S.time < S.nextCall) return;
+    if (S.nextBoard && now < S.nextBoard && (S.time < S.nextCall || S.time >= 19 * 60)) return;
     S.nextBoard = now + 10;
     C.board = (C.board || []).filter((j) => !j.lost);
     for (const j of C.board) { if (j.at == null || j.at > now) j.at = now; if (HC.JOBS[j.type]) j.needs = HC.JOBS[j.type].needs; } // (older saves: a call keeps up with what its kind of job needs)
@@ -1064,7 +1064,7 @@
     // a full board: the oldest call you can't take goes first, otherwise simply the oldest (never one that just rang)
     const trim = (max) => { while (C.board.length > max) { const gl = C.board.filter(gearLocked).length, nd = C.board.filter((j) => !canDo(j) && !fresh.includes(j) && (gl > 3 || !gearLocked(j))), pool = nd.length ? nd : C.board.filter((j) => !fresh.includes(j)); if (!pool.length) break; const old = pool.reduce((a, j) => (j.at < a.at ? j : a)); C.board = C.board.filter((j) => j !== old); } };
     trim(12);
-    if (S.time >= S.nextCall) {
+    if (S.time >= S.nextCall && S.time < 19 * 60) { // customers call during business hours, not at bedtime
       S.nextCall = S.time + (C.board.filter(canDo).length < 5 ? HC.rand(35, 65) : HC.rand(70, 130));
       trim(11);
       const types = Object.keys(HC.JOBS);
