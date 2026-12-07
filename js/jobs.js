@@ -448,6 +448,7 @@
         if (x < TS * 1.5 || x > lot.pw - TS * 1.5 || y < TS * 1.5) continue;
         lot.trees = lot.trees.filter((t) => HC.dist(t.x, t.y, x, y) > 50);
         const t = L.makeTree('dead', x, y, HC.rand(1.05, 1.3)); t.marked = true; lot.trees.push(t); i++;
+        t.lean = Math.atan2(h.y + h.h / 2 - y, h.x + h.w / 2 - x); t.leanAmt = HC.rand(0.09, 0.15); // it leans toward the house: that's why they called
       }
     },
     firewood_delivery(lot) { L.scatterTrees(lot, Math.round(lot.w * lot.h / 45), ['oak', 'maple', 'pine']); lot.zone = dropZone(lot); lot.trees = lot.trees.filter((t) => !HC.circleRectHit(t.x, t.y, t.trunkR + 24, lot.zone)); },

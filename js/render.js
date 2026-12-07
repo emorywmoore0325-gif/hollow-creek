@@ -3143,7 +3143,7 @@
 
   let seaNow = null;
   function syncTrees(S) {
-    const qa = new THREE.Quaternion(), axis = new THREE.Vector3();
+    const qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), axis = new THREE.Vector3(), eul = new THREE.Euler();
     const au = S.units[S.active];
     const bx = Math.cos(cam.yaw), bz = Math.sin(cam.yaw);
     syncList(world.trees, meshes.trees, (t) => {
@@ -3177,12 +3177,18 @@
       }
       if (t.state === 'standing') {
         const w = (S.weather.wind || 0) * 0.002 + 0.006, now = performance.now();
-        g.rotation.set(Math.sin(now / 900 + t.seed) * w, 0, Math.cos(now / 1100 + t.seed) * w);
+        if (t.lean != null) { // a hazard tree that leans: tipped toward what it threatens, still swaying a little
+          axis.set(Math.sin(t.lean), 0, -Math.cos(t.lean)); qa.setFromAxisAngle(axis, t.leanAmt || 0.12);
+          qb.setFromEuler(eul.set(Math.sin(now / 900 + t.seed) * w, 0, Math.cos(now / 1100 + t.seed) * w)); g.quaternion.copy(qa).multiply(qb);
+        } else g.rotation.set(Math.sin(now / 900 + t.seed) * w, 0, Math.cos(now / 1100 + t.seed) * w);
       } else {
         let e = t.state === 'falling' ? t.fallT * t.fallT : 1;
         if (t.state === 'felled' && t.landT !== undefined && t.landT < 0.6) e = 1 - Math.sin((t.landT / 0.6) * Math.PI) * 0.045 * (1 - t.landT / 0.6);
         axis.set(Math.sin(t.fallA), 0, -Math.cos(t.fallA));
-        qa.setFromAxisAngle(axis, e * Math.PI / 2 * 0.97);
+        if (t.lean != null && e < 1) { // goes over from its leaning start, not from straight up
+          qa.setFromAxisAngle(axis, Math.PI / 2 * 0.97); axis.set(Math.sin(t.lean), 0, -Math.cos(t.lean)); qb.setFromAxisAngle(axis, t.leanAmt || 0.12);
+          qb.slerp(qa, e); qa.copy(qb);
+        } else qa.setFromAxisAngle(axis, e * Math.PI / 2 * 0.97);
         g.quaternion.copy(qa);
         g.position.y += (t.trunkR / TS) * 0.6 * e;
       }
