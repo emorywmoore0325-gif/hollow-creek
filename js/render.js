@@ -1585,13 +1585,63 @@
       const piv = EX_PIV[part] || [0, 0]; // each piece is built around its own pin so it can rotate there
       return build(p.filter((q) => q.sec === part).map((q) => Object.assign({}, q, { pos: [q.pos[0] - piv[0] * MM, q.pos[1] - piv[1] * MM, q.pos[2]] })));
     },
-    fmulcher: () => build([ // tracked mulcher: 6.7 m x 2.5 m x 2.7 m
-      ...trackM(3.6, 1.0, 0.85, 0.55, 6), ...trackM(3.6, -1.0, 0.85, 0.55, 6),
-      Pm('box', '#2f5f35', [-0.55, 1.35, 0], [3.4, 1.0, 1.55]), Pm('box', '#f2c94c', [-0.55, 1.4, 0.78], [3.4, 0.1, 0.01]), Pm('box', '#f2c94c', [-0.55, 1.4, -0.78], [3.4, 0.1, 0.01]),
-      Pm('box', '#284f2d', [-1.9, 1.5, 0], [0.7, 1.1, 1.6]), Pm('box', COL.black, [-2.26, 1.5, 0], [0.02, 0.7, 1.2]),
-      ...cabM(0.45, 1.85, 0.85, 1.4, 1.3, '#2f5f35'), Pm('cyl', COL.chrome, [-1.3, 2.3, 0.5], [0.13, 1.0, 0.13]),
-      Pm('box', '#2f5f35', [2.65, 0.85, 0], [0.95, 0.95, 2.5]), Pm('box', '#284f2d', [2.65, 1.34, 0], [1.0, 0.06, 2.55]),
-      Pm('box', '#2f5f35', [1.75, 0.95, 1.15], [1.3, 0.2, 0.15], [0, 0, -0.35]), Pm('box', '#2f5f35', [1.75, 0.95, -1.15], [1.3, 0.2, 0.15], [0, 0, -0.35])]),
+    // dedicated tracked forestry mulcher, 6.7 m x 2.5 m: a 300 hp diesel in a louvred engine bay at the back, a forestry cab
+    // in steel guarding, and the mulching head on two lift arms out front (the drum turns separately)
+    fmulcher: () => {
+      const G = '#2f5f35', Gd = '#244a29', Gl = '#3a7041', BK = '#1d1e20', ST = '#3a3c3f', CH = COL.chrome, X = Math.PI / 2, p = [
+        ...trackM(3.6, 1.0, 0.85, 0.55, 6), ...trackM(3.6, -1.0, 0.85, 0.55, 6),
+        Pm('box', BK, [-0.6, 0.98, 0], [4.6, 0.3, 1.5]), // mainframe
+      ];
+      // track guards over the belts, with a sloped deflector at the front so brush rides over
+      for (const z of [1, -1]) p.push(Pm('box', BK, [0, 0.93, z * 1.0], [3.5, 0.06, 0.62]), Pm('box', BK, [1.95, 0.75, z * 1.0], [0.5, 0.06, 0.62], [0, 0, -0.6]), Pm('box', '#f2c94c', [0, 0.97, z * 1.31], [3.4, 0.05, 0.01]));
+      // engine bay: side service doors with louvres and latches, a hood with an intake grille, the cooling screen at the back
+      p.push(Pm('box', G, [-1.75, 1.55, 0], [2.6, 1.1, 1.9]), Pm('box', Gd, [-1.75, 2.12, 0], [2.6, 0.06, 1.94]), Pm('box', Gl, [-1.75, 2.17, 0], [2.3, 0.04, 1.6]));
+      for (const z of [1, -1]) {
+        for (const x0 of [-2.55, -1.5]) {
+          p.push(Pm('box', Gd, [x0 + 0.47, 1.55, z * 0.955], [0.98, 0.95, 0.01]));
+          for (let i = 0; i < 7; i++) p.push(Pm('box', '#1a1b1c', [x0 + 0.47, 1.25 + i * 0.09, z * 0.962], [0.78, 0.035, 0.01]));
+          p.push(Pm('box', '#9aa0a6', [x0 + 0.88, 1.6, z * 0.965], [0.05, 0.12, 0.02]));
+        }
+        p.push(Pm('box', '#f2c94c', [-1.75, 2.05, z * 0.96], [2.6, 0.06, 0.01]));
+      }
+      for (let i = 0; i < 5; i++) p.push(Pm('box', '#1a1b1c', [-1.0 - i * 0.18, 2.2, 0], [0.08, 0.02, 1.2])); // hood intake slots
+      p.push(Pm('box', '#222', [-3.06, 1.55, 0], [0.04, 0.95, 1.7])); // cooling screen
+      for (let i = 0; i < 8; i++) p.push(Pm('box', '#3a3b3d', [-3.085, 1.55, -0.75 + i * 0.214], [0.01, 0.9, 0.02]));
+      for (let i = 0; i < 5; i++) p.push(Pm('box', '#3a3b3d', [-3.085, 1.15 + i * 0.2, 0], [0.01, 0.02, 1.65]));
+      // rear counterweight bumper with a tow eye and lights
+      p.push(Pm('box', BK, [-3.2, 0.82, 0], [0.32, 0.5, 2.3]), Pm('cyl', '#55585c', [-3.4, 0.82, 0], [0.18, 0.08, 0.18], [0, 0, X]),
+        Pm('box', '#c22', [-3.37, 1.0, 0.95], [0.02, 0.1, 0.18]), Pm('box', '#c22', [-3.37, 1.0, -0.95], [0.02, 0.1, 0.18]), Pm('box', '#e8eef2', [-3.07, 2.05, 0.75], [0.04, 0.1, 0.16]), Pm('box', '#e8eef2', [-3.07, 2.05, -0.75], [0.04, 0.1, 0.16]));
+      // exhaust stack with its rain cap, the air precleaner bowl, the fuel and hydraulic tanks by the steps
+      p.push(Pm('cyl', CH, [-1.15, 2.6, 0.55], [0.15, 0.85, 0.15]), Pm('box', '#2b2c2e', [-1.08, 3.05, 0.55], [0.2, 0.02, 0.18], [0, 0, 0.5]),
+        Pm('cyl', '#2b2c2e', [-0.85, 2.42, -0.55], [0.26, 0.45, 0.26]), Pm('cyl', '#9fb4c0', [-0.85, 2.7, -0.55], [0.3, 0.12, 0.3]),
+        Pm('box', Gd, [-0.25, 1.35, 0.92], [0.7, 0.62, 0.36]), Pm('cyl', BK, [-0.25, 1.7, 0.92], [0.12, 0.06, 0.12]));
+      // the cab: forestry glass behind a steel screen and side bars, a deflector over the roof's front edge, lights all round
+      p.push(...cabM(0.6, 1.15, 1.55, 1.5, 1.42, G));
+      for (let i = 0; i < 6; i++) p.push(Pm('box', BK, [1.4, 1.95, -0.6 + i * 0.24], [0.04, 1.4, 0.04])); // front screen bars
+      for (let i = 0; i < 3; i++) p.push(Pm('box', BK, [1.41, 1.45 + i * 0.45, 0], [0.04, 0.04, 1.4]));
+      for (const z of [1, -1]) for (let i = 0; i < 4; i++) p.push(Pm('box', BK, [0.05 + i * 0.36, 1.95, z * 0.76], [0.035, 1.25, 0.035])); // side window bars
+      p.push(Pm('box', BK, [1.5, 2.8, 0], [0.5, 0.05, 1.6], [0, 0, -0.35])); // the roof's brush deflector
+      for (let i = 0; i < 4; i++) p.push(Pm('box', '#2b2c2e', [1.38, 2.86, -0.6 + i * 0.4], [0.06, 0.1, 0.18]), Pm('box', '#f4f6f8', [1.42, 2.86, -0.6 + i * 0.4], [0.01, 0.07, 0.14])); // roof light bar
+      p.push(Pm('box', '#2b2c2e', [-0.22, 2.86, 0.5], [0.06, 0.1, 0.18]), Pm('box', '#2b2c2e', [-0.22, 2.86, -0.5], [0.06, 0.1, 0.18]), Pm('box', COL.amber, [-0.05, 2.93, 0], [0.14, 0.1, 0.14]));
+      // steps and grab rails up to the door on the left
+      for (let i = 0; i < 3; i++) p.push(Pm('box', '#55585c', [0.35, 0.45 + i * 0.3, 1.38], [0.42, 0.04, 0.2]));
+      p.push(Pm('box', '#f2c94c', [-0.12, 2.0, 0.8], [0.04, 1.0, 0.04]), Pm('box', '#f2c94c', [1.32, 2.0, 0.8], [0.04, 1.0, 0.04]));
+      // lift arms and their cylinders, the tilt cylinder, hoses down to the head motor
+      for (const z of [0.72, -0.72]) p.push(Pm('box', ST, [1.95, 0.95, z], [1.25, 0.24, 0.2], [0, 0, -0.18]), Pm('cyl', CH, [1.85, 1.18, z], [0.1, 0.9, 0.1], [0, 0, -1.25]), Pm('cyl', '#55585c', [1.55, 1.12, z], [0.16, 0.5, 0.16], [0, 0, -1.25]));
+      p.push(Pm('cyl', CH, [2.0, 1.32, 0], [0.09, 0.7, 0.09], [0, 0, -1.0]), tubeM('#111', [1.4, 1.3], [2.3, 1.05], 0.35, 0.03), tubeM('#111', [1.4, 1.25], [2.3, 1.0], 0.42, 0.03), tubeM('#111', [2.3, 1.05], [2.5, 0.7], 1.2, 0.03));
+      // the mulching head: hood, back plate, ribbed side plates, skid shoes, push bar and the hydraulic debris door
+      p.push(Pm('box', G, [2.78, 0.98, 0], [1.1, 0.12, 2.55]), Pm('box', Gd, [2.3, 0.62, 0], [0.12, 0.82, 2.42]), Pm('box', '#f2c94c', [3.335, 0.98, 0], [0.01, 0.06, 2.4]));
+      for (const z of [1, -1]) {
+        p.push(Pm('box', G, [2.82, 0.56, z * 1.28], [1.2, 0.95, 0.07]), Pm('box', Gd, [2.82, 0.56, z * 1.32], [0.12, 0.85, 0.03]), Pm('box', Gd, [2.5, 0.56, z * 1.32], [0.08, 0.7, 0.03]), Pm('box', Gd, [3.12, 0.56, z * 1.32], [0.08, 0.7, 0.03]));
+        p.push(Pm('box', '#4a4c50', [2.85, 0.05, z * 1.2], [1.1, 0.08, 0.18]), Pm('box', '#4a4c50', [3.42, 0.12, z * 1.2], [0.25, 0.08, 0.18], [0, 0, 0.6])); // skid shoes
+        p.push(Pm('cyl', CH, [3.15, 1.2, z * 1.05], [0.07, 0.42, 0.07], [0, 0, -0.9])); // door cylinders
+        p.push(Pm('cyl', '#2b2c2e', [2.82, 0.45, z * 1.34], [0.32, 0.08, 0.32], [X, 0, 0])); // bearing housing / drive motor
+      }
+      p.push(Pm('cyl', ST, [3.38, 1.1, 0], [0.12, 2.55, 0.12], [X, 0, 0]), // push bar
+        Pm('box', BK, [3.45, 0.82, 0], [0.06, 0.5, 2.4], [0, 0, 0.35]), // debris door, propped part open
+        ...[-0.9, -0.3, 0.3, 0.9].map((z) => Pm('box', '#2b2c2e', [3.5, 0.82, z], [0.04, 0.46, 0.06], [0, 0, 0.35]))); // door ribs
+      return build(p);
+    },
     chipper2: () => chipperM({ color: COL.red, len: 6.2, cpl: HC.TRAILERS.chipper2.len, w: 2.1, axles: [-0.45, 0.45], eng: [1.5, 1.8], disc: 0.0, dr: 0.85, inf: -1.6, iw: 1.8, ch: 3.0 }),
     dumptruck: () => build(BIG_MODELS.dumptruckParts()),
     dumptruckParts: () => [ // single-axle dump, 7.6 m; the box (.box) tips up on its rear hinge
