@@ -106,11 +106,11 @@
   const onTrail = (lot, x, y) => { const t = lot.tiles[Math.floor(y / TS) * lot.w + Math.floor(x / TS)]; return t === T.DIRT; };
 
   // Is a spot free for a new tree/object?
-  function blocked(lot, x, y, pad, housePad = pad) {
+  function blocked(lot, x, y, pad, housePad = pad, skipTrees = false) {
     if (x < TS * 1.5 || y < TS * 2 || x > lot.pw - TS * 1.5 || y > lot.ph - TS * 3.6) return true;
     for (const hs of lot.houses) if (HC.circleRectHit(x, y, housePad + (hs.style === 'farmhouse' && housePad >= 38 ? 26 : 0), hs)) return true; // a farmhouse's wraparound porch reaches 2.4 m past its walls
     if (x > lot.drive.x - pad && x < lot.drive.x + lot.drive.w + pad && y > lot.drive.y0 - pad) return true;
-    for (const t of lot.trees) if (HC.dist(x, y, t.x, t.y) < pad + t.trunkR + 30) return true;
+    if (!skipTrees) for (const t of lot.trees) if (HC.dist(x, y, t.x, t.y) < pad + t.trunkR + 30) return true;
     if (HC.dist(x, y, lot.spawn.x, lot.spawn.y) < 70) return true;
     if (lot.tract && (onTrail(lot, x, y) || (lot.landing && HC.circleRectHit(x, y, pad, lot.landing)))) return true;
     return false;
@@ -131,7 +131,8 @@
     for (let i = 0, tries = 0; i < n && tries < 500; tries++) {
       const x = area ? HC.rand(area.x, area.x + area.w) : HC.rand(0, lot.pw);
       const y = area ? HC.rand(area.y, area.y + area.h) : HC.rand(0, lot.ph);
-      if (blocked(lot, x, y, 16)) continue;
+      // the first tries keep the usual elbow room; later ones only stay off trunks and other rocks, so a tight wooded zone still gets every rock
+      if (tries < 250 ? blocked(lot, x, y, 16) : blocked(lot, x, y, 16, 16, true) || lot.trees.some((t) => HC.dist(x, y, t.x, t.y) < t.trunkR + 14) || lot.items.some((o) => o.kind === 'rock' && HC.dist(x, y, o.x, o.y) < 18)) continue;
       lot.items.push({ id: HC.uid(), kind: 'rock', x, y, a: HC.rand(0, 6.28), size: HC.rand(0.8, 1.2), value: 0 });
       i++;
     }

@@ -63,6 +63,16 @@
     mech_harvest(lot, job) { L.GEN.timber_harvest(lot, job); },
     skid_contract(lot, job) { // the trees are already on the ground, felled every which way
       L.GEN.timber_harvest(lot, job);
+      // a tree lying at the landing already would count as skidded before the skidder ever arrives
+      const L0 = lot.landing, m = TS * 2.5;
+      if (L0) {
+        lot.trees = lot.trees.filter((t) => !t.marked || !HC.inRect(t.x, t.y, { x: L0.x - m, y: L0.y - m, w: L0.w + m * 2, h: L0.h + m * 2 }));
+        for (let k = 0, short; k < 4 && (short = job.count - lot.trees.filter((t) => t.marked).length) > 0; k++) { // paint more further up the slope
+          const before = lot.trees.length;
+          L.scatterTrees(lot, short, ['pine', 'oak', 'pine', 'maple'], 8, { x: TS, y: TS, w: lot.pw - TS * 2, h: Math.max(TS, L0.y - m - TS * 2) });
+          for (const t of lot.trees.slice(before)) t.marked = true;
+        }
+      }
       for (const t of lot.trees) if (t.marked) { t.state = 'felled'; t.fallA = HC.rand(0, Math.PI * 2); t.landT = 1; t.cut = 1; }
     },
   });

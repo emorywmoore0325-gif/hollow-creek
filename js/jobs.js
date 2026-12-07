@@ -101,7 +101,7 @@
       L.scatterTrees(lot, Math.max(2, Math.round(z.w * z.h / (TS * TS * 90))), ['oak', 'oak'], 30, z); // a few big keepers
       for (let i = 0, tries = 0; i < job.saplings && tries < 3000; tries++) {
         const x = HC.rand(z.x + 8, z.x + z.w - 8), y = HC.rand(z.y + 8, z.y + z.h - 8);
-        if (lot.trees.some((t) => HC.dist(x, y, t.x, t.y) < t.trunkR + 22)) continue;
+        if (lot.trees.some((t) => HC.dist(x, y, t.x, t.y) < t.trunkR + 22) || lot.houses.some((h) => HC.circleRectHit(x, y, 14, h))) continue; // never through the house
         const t = L.makeTree(HC.chance(0.2) ? 'dead' : 'sapling', x, y, HC.rand(0.5, 0.9));
         t.marked = true; lot.trees.push(t); i++;
       }
@@ -174,7 +174,7 @@
       L.scatterTrees(lot, Math.max(2, Math.round(z.w * z.h / (TS * TS * 40))), ['oak', 'oak', 'pine'], 30, z); // keepers
       for (let i = 0, tries = 0; i < job.saplings && tries < 2000; tries++) {
         const x = HC.rand(z.x, z.x + z.w), y = HC.rand(z.y, z.y + z.h);
-        if (lot.trees.some((t) => HC.dist(x, y, t.x, t.y) < t.trunkR + 26)) continue;
+        if (lot.trees.some((t) => HC.dist(x, y, t.x, t.y) < t.trunkR + 26) || lot.houses.some((h) => HC.circleRectHit(x, y, 14, h))) continue; // never through the house
         const t = L.makeTree('sapling', x, y, HC.rand(0.8, 1.15));
         t.marked = true; lot.trees.push(t); i++;
       }
@@ -192,7 +192,7 @@
       L.scatterTrees(lot, Math.max(1, Math.round(z.w * z.h / (TS * TS * 70))), ['oak', 'maple'], 34, z); // a few big trees to cut around
       for (let i = 0, tries = 0; i < job.saplings && tries < 2000; tries++) {
         const x = HC.rand(z.x + 10, z.x + z.w - 10), y = HC.rand(z.y + 10, z.y + z.h - 10);
-        if (lot.trees.some((t) => HC.dist(x, y, t.x, t.y) < t.trunkR + 24)) continue;
+        if (lot.trees.some((t) => HC.dist(x, y, t.x, t.y) < t.trunkR + 24) || lot.houses.some((h) => HC.circleRectHit(x, y, 14, h))) continue; // never through the house
         const t = L.makeTree('sapling', x, y, HC.rand(0.6, 0.95));
         t.marked = true; lot.trees.push(t); i++;
       }
@@ -231,6 +231,9 @@
       lot.trees = lot.trees.filter((t) => !lot.targets.some((g) => HC.dist(t.x, t.y, g.tx * TS + 16, g.ty * TS + 16) < t.trunkR + 30));
       L.scatterRocks(lot, 2);
       clearUnmowable(lot);
+      // the quote follows what fit on this lot (a narrow house front takes fewer bed tiles, a tight side yard less sod)
+      const cnt = (k) => lot.targets.filter((g) => g.kind === k).length, sod = cnt('sod'), beds = cnt('bed'), shrubs = cnt('shrub');
+      job.summary = `${sod} sq of sod, ${shrubs} shrub${shrubs === 1 ? '' : 's'}, ${beds} bed tile${beds === 1 ? '' : 's'} and a mow`;
     },
     hardscape(lot, job) {
       const h = lot.house;
@@ -446,10 +449,13 @@
       for (let i = 0, tries = 0; i < job.count && tries < 400; tries++) {
         const side = HC.chance(0.5) ? -1 : 1, x = side < 0 ? h.x - HC.rand(TS * 1.6, TS * 3.2) : h.x + h.w + HC.rand(TS * 1.6, TS * 3.2), y = HC.rand(h.y - TS, h.y + h.h + TS);
         if (x < TS * 1.5 || x > lot.pw - TS * 1.5 || y < TS * 1.5) continue;
-        lot.trees = lot.trees.filter((t) => HC.dist(t.x, t.y, x, y) > 50);
+        if (lot.trees.some((t) => t.marked && HC.dist(t.x, t.y, x, y) < 60)) continue; // two hazard trees don't share a spot
+        lot.trees = lot.trees.filter((t) => t.marked || HC.dist(t.x, t.y, x, y) > 50); // clearing room must not take out a hazard tree already flagged
         const t = L.makeTree('dead', x, y, HC.rand(1.05, 1.3)); t.marked = true; lot.trees.push(t); i++;
         t.lean = Math.atan2(h.y + h.h / 2 - y, h.x + h.w / 2 - x); t.leanAmt = HC.rand(0.09, 0.15); // it leans toward the house: that's why they called
       }
+      const got = lot.trees.filter((t) => t.marked).length;
+      if (got && got !== job.count) { if (job.pay) job.pay = Math.max(300, job.pay - 520 * (job.count - got)); job.count = got; job.summary = `${got} dead hazard tree${got > 1 ? 's' : ''} leaning toward the house`; }
     },
     firewood_delivery(lot) { L.scatterTrees(lot, Math.round(lot.w * lot.h / 45), ['oak', 'maple', 'pine']); lot.zone = dropZone(lot); lot.trees = lot.trees.filter((t) => !HC.circleRectHit(t.x, t.y, t.trunkR + 24, lot.zone)); },
     mulch_delivery(lot) { L.scatterTrees(lot, Math.round(lot.w * lot.h / 45), ['oak', 'maple', 'pine']); lot.zone = dropZone(lot); lot.trees = lot.trees.filter((t) => !HC.circleRectHit(t.x, t.y, t.trunkR + 24, lot.zone)); },
@@ -467,12 +473,14 @@
       lot.trees = lot.trees.filter((t) => !HC.circleRectHit(t.x, t.y, t.trunkR + 10, z));
       for (let i = 0, tries = 0; i < job.saplings && tries < 2000; tries++) {
         const x = HC.rand(z.x, z.x + z.w), y = HC.rand(z.y, z.y + z.h);
-        if (lot.trees.some((t) => HC.dist(x, y, t.x, t.y) < t.trunkR + 22)) continue;
+        if (lot.trees.some((t) => HC.dist(x, y, t.x, t.y) < t.trunkR + 22) || lot.houses.some((h) => HC.circleRectHit(x, y, 14, h))) continue; // never through the house
         const t = L.makeTree('sapling', x, y, HC.rand(0.8, 1.1)); t.marked = true; lot.trees.push(t); i++;
       }
       L.scatterBushes(lot, job.bushes, z);
       const tz = tilesOf(z);
       for (let y = tz.y0; y < tz.y1; y++) for (let x = tz.x0; x < tz.x1; x++) if (HC.chance(0.6)) lot.set(x, y, T.TALL);
+      const sap = lot.trees.filter((t) => t.marked).length, bu = lot.bushes.filter((b) => HC.inRect(b.x, b.y, z)).length; // the quote follows what grew there
+      job.summary = `A grown-up fence line: ${bu} brush thicket${bu === 1 ? '' : 's'} and ${sap} sapling${sap === 1 ? '' : 's'}`;
     },
   });
   const inZone = (S, o) => S.lot.zone && HC.inRect(o.x, o.y, S.lot.zone);
