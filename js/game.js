@@ -246,8 +246,9 @@
     HC.Render.prepare(world);
     HC.Render.setOutlines(C.prefs && C.prefs.outlines);
     if (!C.board || !C.board.length) C.board = HC.Game.makeBoard();
-    if (C.active) accept(C.active, true);
-    if (C.queued) stampHeld(C.queued);
+    const sites = (C.pos && C.pos.sites) || {};
+    if (C.active) { accept(C.active, true); siteLoad(C.active, sites[C.active.id]); }
+    if (C.queued) { stampHeld(C.queued); siteLoad(C.queued, sites[C.queued.id]); }
     if (C.mapMoved) {
       const msg = C.mapMoved === 'job' ? 'The county map grew (new timber country to the east and south). Your equipment is parked back at the yard, and the job you had open was called off. Press J for new calls.'
         : 'The county map grew: new timber country to the east and south. Your equipment is parked back at the yard.';
@@ -407,6 +408,36 @@
   }
 
   // Where everything is parked, for the save file
+  // ---------- the job site itself goes in the save: quit halfway through and the trees you dropped are still down ----------
+  const SITE_LISTS = ['trees', 'stumps', 'bushes', 'plants'];
+  function siteSave(job) {
+    const S = HC.session, W = HC.world, p = W.parcels.find((q) => q.id === job.parcel);
+    if (!S || !p) return null;
+    try {
+      const mine = (o) => o.parcel === p.id, clone = (a) => JSON.parse(JSON.stringify(a));
+      const out = { parcel: p.id, lists: {}, tiles: [] };
+      for (const k of SITE_LISTS) out.lists[k] = clone(W[k].filter(mine));
+      out.items = clone(S.lot.items.filter((i) => !i.feedTo && (i.parcel === p.id || (!i.parcel && HC.inRect(i.x, i.y, p)))));
+      out.houses = W.houses.filter(mine).map((h) => clone(h.damaged || []));
+      out.fences = W.fences.filter(mine).map((f) => !!f.broken);
+      for (let y = p.gy; y < p.gy + HC.World.PH; y++) for (let x = p.gx; x < p.gx + p.pw; x++) out.tiles.push(W.tile(x, y));
+      if (S.job && S.job.id === job.id) out.state = clone(parkState(S));
+      return out;
+    } catch (e) { return null; }
+  }
+  function siteLoad(job, site) {
+    const S = HC.session, W = HC.world, p = W.parcels.find((q) => q.id === job.parcel);
+    if (!site || !p || site.parcel !== p.id || site.tiles.length !== HC.World.PH * p.pw) return false;
+    const fresh = (o) => { o.id = HC.uid(); for (const c of o.content || []) c.id = HC.uid(); return o; }; // new ids: the world just handed out its own
+    for (const k of SITE_LISTS) W[k] = W[k].filter((o) => o.parcel !== p.id).concat((site.lists[k] || []).map(fresh));
+    S.lot.items = S.lot.items.filter((i) => !(i.parcel === p.id || (!i.parcel && HC.inRect(i.x, i.y, p)))).concat((site.items || []).map(fresh));
+    W.houses.filter((h) => h.parcel === p.id).forEach((h, i) => { if (site.houses && site.houses[i]) h.damaged = site.houses[i]; });
+    W.fences.filter((f) => f.parcel === p.id).forEach((f, i) => { if (site.fences && site.fences[i]) f.broken = true; });
+    let n = 0; for (let y = p.gy; y < p.gy + HC.World.PH; y++) for (let x = p.gx; x < p.gx + p.pw; x++) W.set(x, y, site.tiles[n++]);
+    if (site.state && S.job && S.job.id === job.id) loadState(S, site.state);
+    HC.Render.restamp(p);
+    return true;
+  }
   function snapshot() {
     const S = HC.session;
     if (!S || S.preview) return null;
@@ -421,7 +452,9 @@
     // keep everything lying in a yard (debris storage, rocks, logs) or anywhere off a customer's lot, wherever it came from
     const offLot = (i) => !!HC.World.yardAt(i.x, i.y, false) || !HC.world.parcels.some((p) => HC.inRect(i.x, i.y, p));
     const items = S.lot.items.filter((i) => !i.feedTo && (!i.parcel || offLot(i)) && offLot(i)).map((i) => Object.assign({}, i, { z: 0, vz: 0, parcel: undefined, hp: undefined }));
-    return { units, trailers, items, active: S.active, driver: S.driver || null, saw: S.saws && S.saws[0] ? { ...S.saws[0] } : null, saws: (S.saws || []).slice(1).map((s) => ({ ...s })), attachments: (S.attachments || []).map((a) => ({ ...a })) };
+    const C0 = HC.company, sites = {};
+    for (const j of [C0.active, C0.queued]) if (j) { const st = siteSave(j); if (st) sites[j.id] = st; }
+    return { sites, units, trailers, items, active: S.active, driver: S.driver || null, saw: S.saws && S.saws[0] ? { ...S.saws[0] } : null, saws: (S.saws || []).slice(1).map((s) => ({ ...s })), attachments: (S.attachments || []).map((a) => ({ ...a })) };
   }
   function restore(pos) {
     const S = HC.session;
