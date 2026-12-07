@@ -528,6 +528,17 @@
     const lot = HC.Lot.generate(job);
     HC.World.stamp(W, p, lot, true);
     HC.Render.restamp(p);
+    if (!restoring && job.count && ['timber_harvest', 'timber_sale', 'mech_harvest', 'skid_contract', 'tree_removal', 'lot_clearing', 'land_dev'].includes(job.type)) {
+      // the card has to match the woods: if fewer trees fit on the ground than the call said, the paperwork follows the trees
+      const real = W.trees.filter((t) => t.marked && t.parcel === job.parcel).length;
+      if (real && real < job.count) {
+        const oldCruise = job.cruise, f = real / job.count;
+        job.summary = job.summary.replace(new RegExp(`^(About )?${job.count}\\b`), (m, a) => `${a || ''}${real}`);
+        if (oldCruise) { job.cruise = Math.max(50, Math.round(oldCruise * f / 50) * 50); job.summary = job.summary.replace(HC.money(oldCruise), HC.money(job.cruise)); }
+        if (['timber_harvest', 'skid_contract', 'tree_removal'].includes(job.type)) job.pay = Math.round(job.pay * (0.3 + 0.7 * f) / 10) * 10;
+        job.count = real;
+      }
+    }
     Object.assign(S, { job, stage: 'travel', workMins: 0, penalties: [], penQ: 0, costs: newCosts(), logSales: 0, init: null, ground: 0, chipped: 0 });
     objectives(S); // record the starting counts (stumps, brush, tall grass) right away
     if (!restoring) {

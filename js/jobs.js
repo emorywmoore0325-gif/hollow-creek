@@ -85,6 +85,12 @@
       // the forester paints the biggest, best trees away from the road
       const pool = lot.trees.filter((t) => t.y < lot.landing.y - TS).sort(() => Math.random() - 0.5);
       for (const t of pool.slice(0, job.count)) { t.marked = true; t.s = HC.rand(1.05, 1.3); t.len = HC.TREES[t.type].height * TS * t.s; t.crownR = HC.TREES[t.type].crown * TS * t.s; }
+      // a big sale on a tight tract: squeeze in more timber above the landing until the forester has painted them all
+      for (let k = 0, short = job.count - Math.min(job.count, pool.length); short > 0 && k < 4; k++) {
+        const n0 = lot.trees.length;
+        L.scatterTrees(lot, short, ['pine', 'oak', 'pine', 'maple'], 8, { x: TS, y: TS, w: lot.pw - TS * 2, h: Math.max(TS, lot.landing.y - TS * 2) });
+        for (const t of lot.trees.slice(n0)) { if (short <= 0) break; t.marked = true; t.s = HC.rand(1.05, 1.3); t.len = HC.TREES[t.type].height * TS * t.s; t.crownR = HC.TREES[t.type].crown * TS * t.s; short--; }
+      }
       L.scatterBushes(lot, HC.randi(8, 14));
       lot.zone = Object.assign({}, lot.landing); // logs get decked on the landing
     },

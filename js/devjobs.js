@@ -26,7 +26,7 @@
 
   Object.assign(G.ESTIMATE, {
     mech_harvest(tier) {
-      const count = HC.randi(30, 40) + tier * 8, cruise = Math.round(count * 3.3 * 52 * (HC.MILL_PRICE || 1.15) * 1.3 / 50) * 50;
+      const count = HC.randi(24, 30) + tier * 5, cruise = Math.round(count * 3.3 * 52 * (HC.MILL_PRICE || 1.15) * 1.3 / 50) * 50;
       return { count, cruise, pay: 900 + tier * 300, par: 1100 + tier * 150, summary: `${count} marked trees on a big tract. Cruise about ${HC.money(cruise)} at the mill if it's cut to length` };
     },
     skid_contract(tier) { const count = HC.randi(10, 14) + tier * 4; return { count, pay: count * 150 + 250, par: 120 + count * 12, summary: `${count} felled trees to drag to the landing` }; },
