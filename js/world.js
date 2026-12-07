@@ -400,6 +400,21 @@
       for (let i = world.parcels.length - 1; i >= 0; i--) { const p = world.parcels[i]; if (p.road === 'Bottom Rd' && !p.tract && p.pw >= 23) { scrapR = p; world.parcels.splice(i, 1); break; } }
       const used = new Set();
       for (const p of world.parcels) { let n = 0; while (used.has(p.owner) && n++ < 30) p.owner = HC.pick(p.tract ? HC.LANDOWNERS : HC.CLIENTS); used.add(p.owner); }
+      // a town has more than sixteen households: any owner still doubled up gets a name of their own, picked from the lot's
+      // seed (not the world's random stream, so nothing else about the map changes)
+      const FIRST = ['Earl', 'Doris', 'Wade', 'Nancy', 'Floyd', 'Arlene', 'Russ', 'Joanne', 'Dale', 'Peggy', 'Curtis', 'Lorraine', 'Vern', 'Darlene', 'Gene', 'Shirley', 'Travis', 'Becky', 'Lyle', 'Connie', 'Merle', 'Tammy', 'Roy', 'Loretta', 'Kenny', 'Wanda', 'Dwight', 'Opal'];
+      const LAST = ['Hensley', 'Combs', 'Stidham', 'Napier', 'Caudill', 'Fugate', 'Sizemore', 'Begley', 'Noble', 'Gilbert', 'Ritchie', 'Slone', 'Mullins', 'Couch', 'Hollon', 'Bowling', 'Spurlock', 'Collins', 'Amburgey', 'Whitaker', 'Pennington', 'Turner', 'Dixon', 'Baker'];
+      const TRACT = ['Woodlot', 'Timber Tract', 'Family Land', 'Hunting Land', 'Farm'];
+      const seen = new Set();
+      for (const p of world.parcels) {
+        let k = 0;
+        while (seen.has(p.owner) && k < 40) {
+          let h = (Math.imul(p.seed, 2654435761) ^ Math.imul(k + 1, 40503)) >>> 0; h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d) >>> 0; h ^= h >>> 12; h = Math.imul(h, 0x297a2d39) >>> 0; h ^= h >>> 15; h >>>= 0; const f = FIRST[h % FIRST.length], l = LAST[(h >>> 8) % LAST.length];
+          p.owner = p.tract ? `${l} ${TRACT[(h >>> 16) % TRACT.length]}` : ((h >>> 20) % 3 === 0 ? `The ${l} Family` : (h >>> 20) % 3 === 1 ? `${f} ${l}` : `${f} & ${FIRST[((h >>> 12) % FIRST.length + (((h >>> 12) % FIRST.length) === h % FIRST.length ? 1 : 0)) % FIRST.length]} ${l}`);
+          k++;
+        }
+        seen.add(p.owner);
+      }
       for (const p of world.parcels) {
         const lot = HC.Lot.generate({ type: 'scenery', w: p.pw, h: PH + 2, seed: p.seed, tier: 0, tract: p.tract });
         stamp(world, p, lot, false);

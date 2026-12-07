@@ -209,7 +209,7 @@
         <dl class="job-facts">
           <dt>Offer</dt><dd class="num">${HC.money(j.pay)}${j.raised ? ' <span class="chip ok">agreed</span>' : ''}</dd>
           <dt>Par time</dt><dd class="num">${HC.dur(j.par)}</dd>
-          <dt>Lot</dt><dd>${esc(tr.name)}</dd>
+          <dt>Lot</dt><dd>${j.tract ? 'Wooded tract' : esc(tr.name)}</dd>
         </dl>
         ${HC.jobMaterials && HC.jobMaterials(j).length ? `<p class="disposal"><b>Buy &amp; bring from the landscape supply:</b> ${HC.jobMaterials(j).map((m) => esc(m.text)).join(', ')} (about ${HC.money(HC.jobMaterials(j).reduce((a, m) => a + m.cost, 0))}, built into the price).</p>` : ''}
         ${jt.disposal ? `<p class="disposal"><b>Debris:</b> ${esc(HC.DISPOSAL[jt.disposal].text)}</p>` : ''}
