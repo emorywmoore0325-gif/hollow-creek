@@ -38,7 +38,7 @@
       const sodW = HC.randi(4, 6) + tier * 2, sodH = HC.randi(3, 4) + tier, beds = HC.randi(5, 8) + tier * 2, shrubs = HC.randi(3, 5) + tier;
       const mat = Math.ceil(sodW * sodH / 12) * 140 + beds * (HC.MULCH_BUY || 62) + Math.ceil(shrubs / 6) * 160;
       return { sodW, sodH, beds, shrubs, pay: Math.round(sodW * sodH * 14 + beds * 10 + shrubs * 40 + 220 + mat * 1.2), par: sodW * sodH * 1.5 + beds + shrubs * 3 + 70,
-        summary: `${sodW * sodH} sq of sod, ${shrubs} shrubs, ${beds} bed tiles and a mow` };
+        summary: `${sodW * sodH} patches of sod (${sodW * sodH * 9} m²), ${shrubs} shrubs, ${beds} bed${beds === 1 ? '' : 's'} to mulch and a mow` };
     },
     bush_hog(tier) {
       const bushes = HC.randi(8, 14) + tier * 5, saplings = HC.randi(8, 14) + tier * 5;
@@ -233,7 +233,7 @@
       clearUnmowable(lot);
       // the quote follows what fit on this lot (a narrow house front takes fewer bed tiles, a tight side yard less sod)
       const cnt = (k) => lot.targets.filter((g) => g.kind === k).length, sod = cnt('sod'), beds = cnt('bed'), shrubs = cnt('shrub');
-      job.summary = `${sod} sq of sod, ${shrubs} shrub${shrubs === 1 ? '' : 's'}, ${beds} bed tile${beds === 1 ? '' : 's'} and a mow`;
+      job.summary = `${sod} patch${sod === 1 ? "" : "es"} of sod (${sod * 9} m²), ${shrubs} shrub${shrubs === 1 ? '' : 's'}, ${beds} bed${beds === 1 ? '' : 's'} to mulch and a mow`;
     },
     hardscape(lot, job) {
       const h = lot.house;
