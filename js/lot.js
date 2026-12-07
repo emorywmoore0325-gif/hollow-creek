@@ -106,9 +106,9 @@
   const onTrail = (lot, x, y) => { const t = lot.tiles[Math.floor(y / TS) * lot.w + Math.floor(x / TS)]; return t === T.DIRT; };
 
   // Is a spot free for a new tree/object?
-  function blocked(lot, x, y, pad) {
+  function blocked(lot, x, y, pad, housePad = pad) {
     if (x < TS * 1.5 || y < TS * 2 || x > lot.pw - TS * 1.5 || y > lot.ph - TS * 3.6) return true;
-    for (const hs of lot.houses) if (HC.circleRectHit(x, y, pad, hs)) return true;
+    for (const hs of lot.houses) if (HC.circleRectHit(x, y, housePad, hs)) return true;
     if (x > lot.drive.x - pad && x < lot.drive.x + lot.drive.w + pad && y > lot.drive.y0 - pad) return true;
     for (const t of lot.trees) if (HC.dist(x, y, t.x, t.y) < pad + t.trunkR + 30) return true;
     if (HC.dist(x, y, lot.spawn.x, lot.spawn.y) < 70) return true;
@@ -121,7 +121,7 @@
     while (n > 0 && tries++ < 3000) {
       const x = area ? HC.rand(area.x, area.x + area.w) : HC.rand(0, lot.pw);
       const y = area ? HC.rand(area.y, area.y + area.h) : HC.rand(0, lot.ph);
-      if (blocked(lot, x, y, pad)) continue;
+      if (blocked(lot, x, y, pad, Math.max(pad, 38))) continue; // 38: a tree's low limbs clear the walls (its crown can still overhang the roof)
       lot.trees.push(makeTree(HC.pick(types), x, y, HC.rand(0.75, 1.2)));
       n--;
     }
