@@ -500,7 +500,7 @@
           if (c && c.d < 140) return `Back up to the ${HC.TRAILERS[c.tr.kind].name.toLowerCase()}: S reverses. R hitches when the ball is under the coupler.`;
         }
         const bits = [];
-        const bed = att.find((tr) => U.isBed(tr));
+        const bed = att.find((tr) => U.isBed(tr) && tr.kind !== 'rbdeck');
         if (bed) bits.push(`${HC.EQUIP[HC.baseOf(kind)].chipBox ? 'Chip box' : HC.TRAILERS[bed.kind].name} ${bed.load}/${HC.Game.trailerCap(bed)}.`);
         if (att.some((tr) => ['dump', 'dump2', 'dump18', 'gndump', 'bed'].includes(tr.kind) && tr.cargo.length)) bits.push('X dumps the load here.');
         if (t) {

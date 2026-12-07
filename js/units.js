@@ -4,7 +4,7 @@
   const TS = HC.TILE, T = HC.T;
   const key = (k) => HC.input.keys.has(k);
   const isTruck = (k) => HC.EQUIP[k] && HC.EQUIP[k].move === 'car';
-  const isBed = (t) => t.kind === 'bed' || t.kind === 'logbed' || t.kind === 'fwdbed';
+  const isBed = (t) => t.kind === 'bed' || t.kind === 'logbed' || t.kind === 'fwdbed' || t.kind === 'rbdeck';
   const isDump = (t) => ['dump', 'dump2', 'dump18', 'gndump', 'bed', 'logbed', 'fwdbed', 'logtrailer'].includes(t.kind);
 
   function create(kind, x, y, a = -Math.PI / 2) {
@@ -106,7 +106,8 @@
     const steerIn = (key('d') ? 1 : 0) - (key('a') ? 1 : 0);
     const towed = S.trailers.filter((t) => t.hitch === u.kind && !isBed(t));
     const load = S.trailers.filter((t) => t.hitch === u.kind).reduce((a, t) => a + (t.load || 0) * 0.25, 0)
-      + towed.reduce((a, t) => a + (HC.TRAILERS[t.kind].heavy ? 6 : 1.5) + Object.values(S.units).filter((o) => o.on && o.on.id === t.id).reduce((m, o) => m + (HC.EQUIP[o.kind].mass || 3), 0), 0);
+      + towed.reduce((a, t) => a + (HC.TRAILERS[t.kind].heavy ? 6 : 1.5) + Object.values(S.units).filter((o) => o.on && o.on.id === t.id).reduce((m, o) => m + (HC.EQUIP[o.kind].mass || 3), 0), 0)
+      + S.trailers.filter((t) => t.hitch === u.kind && t.kind === 'rbdeck').reduce((a, t) => a + Object.values(S.units).filter((o) => o.on && o.on.id === t.id).reduce((m, o) => m + HC.massOf(o.kind), 0), 0); // a machine on the rollback's own deck
     const mass = (spec.mass || 4) + load;
     const ground = groundFactor(u, true);
     const onRoad = HC.Lot.tile(S.lot, u.x, u.y) === T.ROAD;
@@ -213,6 +214,7 @@
   function tow(u, S) {
     for (const t of S.trailers) {
       if (t.hitch !== u.kind) continue;
+      if (t.kind === 'rbdeck') { HC.Rollback.place(u, t); continue; } // the deck's front edge, wherever it has rolled to
       if (isBed(t)) { t.x = u.x - Math.cos(u.a) * 10; t.y = u.y - Math.sin(u.a) * 10; t.a = u.a; continue; }
       const hp = hitchPt(u, t);
       let a = Math.atan2(hp.y - t.y, hp.x - t.x);
@@ -264,6 +266,8 @@
   }
   function strapToggle(u, S) {
     if (u.on) {
+      const t0 = S.trailers.find((tr) => tr.id === u.on.id);
+      if (t0 && t0.kind === 'rbdeck' && !t0.rampsDown) { HC.Game.toast('The deck is up. Roll it back to the ground first (Q in the rollback), then take the straps off.', 'warn'); return true; }
       u.on = null; u.v = 0;
       HC.Audio.pick();
       HC.Game.toast('Straps off. Back it down the ramps.');
@@ -344,7 +348,10 @@
     bodyClear(u, S);
     for (const k in S.units) {
       const o = S.units[k];
-      if (o !== u && !o.hidden && !o.on && HC.EQUIP[k].move !== 'tow') HC.pushOutCircle(u, o.x, o.y, o.r);
+      if (o === u || o.hidden || o.on || HC.EQUIP[k].move === 'tow') continue;
+      if (HC.EQUIP[HC.baseOf(k)].rbDeck) { HC.Rollback.pushOut(u, o, S); continue; } // a long truck: cab and chassis, and the deck unless it's down for loading
+      if (HC.EQUIP[HC.baseOf(u.kind)].rbDeck && HC.Rollback.aboard(u, o, S)) continue; // the rollback doesn't shove what's on its own deck
+      HC.pushOutCircle(u, o.x, o.y, o.r);
     }
     for (const t of S.trailers) {
       if (t.hitch === u.kind || isBed(t)) continue;

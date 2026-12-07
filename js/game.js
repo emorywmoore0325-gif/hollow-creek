@@ -283,6 +283,7 @@
     const u = HC.Units.create(k, x, y, a);
     S.units[k] = u;
     if (spec.move === 'tow') Object.assign(u, { id: k, len: HC.TRAILERS[k].len, hitch: null }), S.trailers.push(u);
+    if (spec.rbDeck || HC.EQUIP[HC.baseOf(k)].rbDeck) S.trailers.push({ id: k + '_deck', kind: 'rbdeck', x, y, a, len: 0, hitch: k, load: 0, cargo: [] });
     if (spec.bed) S.trailers.push({ id: k + '_bed', kind: HC.baseOf(k) === 'forwarder' ? 'fwdbed' : spec.logsOnly ? 'logbed' : 'bed', x, y, a, len: 0, hitch: k, load: 0, cargo: [] });
     if (HC.baseOf(k) === 'skid' && S.attachments) { // every skid-type machine arrives with its grapple on
       const gid = k === 'skid' ? 'grapple' : 'grapple-' + k;
@@ -412,7 +413,7 @@
     const units = {}, trailers = {};
     for (const k in S.units) {
       const u = S.units[k];
-      units[k] = { x: u.x, y: u.y, a: u.a, on: u.on, boarded: u.boarded, mode: u.mode, fuel: u.fuel, hitch: u.hitch || null, hidden: !!u.hidden, armT: u.armT || 0, art: u.art || 0, hopper: u.hopper && u.hopper.length ? u.hopper : undefined };
+      units[k] = { rbQ: u.rbQ || undefined, rbTo: u.rbTo || undefined, x: u.x, y: u.y, a: u.a, on: u.on, boarded: u.boarded, mode: u.mode, fuel: u.fuel, hitch: u.hitch || null, hidden: !!u.hidden, armT: u.armT || 0, art: u.art || 0, hopper: u.hopper && u.hopper.length ? u.hopper : undefined };
     }
     for (const t of S.trailers) if (HC.EQUIP[t.kind] === undefined || !HC.EQUIP[t.kind].move) trailers[t.id] = { x: t.x, y: t.y, a: t.a, hitch: t.hitch, load: t.load, cargo: t.cargo };
     if (S.saw) HC.company.sawFuel = S.saw.fuel;
@@ -430,7 +431,7 @@
       const u = S.units[k], p = pos.units[k];
       if (!u) continue;
       Object.assign(u, { x: p.x, y: p.y, a: p.a, on: p.on, boarded: p.boarded, mode: p.mode || 0, fuel: p.fuel ?? u.fuel, hidden: !!p.boarded || (k === 'op' && p.hidden !== false) });
-      Object.assign(u, { armT: p.armT || 0, art: p.art || 0 }); if (p.hopper) u.hopper = p.hopper;
+      Object.assign(u, { armT: p.armT || 0, art: p.art || 0 }); if (p.hopper) u.hopper = p.hopper; if (p.rbQ) { u.rbQ = p.rbQ; u.rbTo = p.rbTo || 0; }
       if (HC.EQUIP[u.kind].move === 'tow') u.hitch = p.hitch || null;
     }
     // loose items come back with fresh ids so they can't clash with the ones the world just handed out

@@ -13,7 +13,7 @@ HC.TREES = {
 };
 
 // Game version: co-op players must match (bump whenever the game changes)
-HC.VERSION = '2026.12.07-2';
+HC.VERSION = '2026.12.07-3';
 HC.MAP_VER = 4; // bump whenever the world layout changes (saves then park everything back at the yard)
 
 // Equipment. key = number key. fuel in units, use per second.
@@ -729,6 +729,16 @@ HC.BLURB.tractor = 'Road-speed tractor: tows a trailer, runs the bush hog, loade
   help: 'A crew-cab service truck with a tool body, air compressor and a knuckle crane. Park it beside a machine and press E: it gets a broken-down machine running again, does the oil change and grease, and repairs wear at shop prices, right on the job. It winches stuck machines out of the mud, and tows any bumper-pull trailer (not goosenecks or the lowboy).',
 };
 HC.BLURB.servicetruck = 'Field service truck: repairs, oil and grease on site, winches machines out of the mud, tows bumper-pull trailers.';
+
+// ---------- a medium-duty rollback: a 24 ft steel deck that tilts and slides back to the ground, a deck winch, and a rear hitch (its work is in rollback.js) ----------
+HC.EQUIP.rollback = {
+  name: 'Rollback Truck (24 ft tilt-slide deck, 14 t)', short: 'Rollback', move: 'car', speed: 122, turn: 1.35, r: 22, mass: 11, wheelbase: 7.0, power: 1.35,
+  fuelCap: 200, fuelUse: 0.45, wear: 0.02, price: 44000, repair: 12, tows: true, hitchOff: 50, rbDeck: true,
+  help: 'A medium-duty rollback: the 24 ft steel deck tilts and slides back until its tail is on the ground (Q, stopped, no trailer hitched). Drive a machine straight up the deck, stop and press E in it to strap it down, then Q in the truck pulls the deck back level. Hauls up to 14 t, enough for a mid-size excavator or a forestry mulcher. With the deck down, E winches a machine up onto it, even a broken-down or stuck one. The rear hitch tows any bumper-pull trailer while the deck is level.',
+};
+HC.BLURB.rollback = 'Tilt-slide rollback: deck rolls back to the ground, hauls up to 14 t, winches dead machines aboard, tows bumper-pull trailers.';
+// the deck itself rides as a built-in "bed" whose origin is the deck's front edge (deck: rear, front, half-width in px along it)
+HC.TRAILERS.rbdeck = { name: 'Rollback deck', len: 0, r: 0, deck: [-77, 0, 14], slots: [-14, -46], heavy: true, payload: 14 };
 
 // ---------- seasons: snow on a lot to plow, salted pavement, fallen leaves to clean up ----------
 HC.T.SNOW = 15; HC.T.SALT = 16; HC.T.LEAVES = 17; HC.T.ASPHALT = 18; HC.T.LOTLINE = 19; // a paved driveway; a parking lot tile with a painted stall line

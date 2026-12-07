@@ -372,6 +372,10 @@ hollow-creek/
 * **State.** `HC.company` (saved) holds money, rating history, equipment, trailers, yards, fuel, condition,
   upgrades, crew, the job board, the active job and the position of every machine and trailer. `HC.session` is the live world.
 
+## Rollback truck
+
+A medium-duty single-cab rollback with a 24 ft steel deck (14 t). Stopped with no trailer hitched, Q tilts the deck and slides it back until its tail is on the ground. Drive a machine straight up, stop and press E in it to strap it down, then Q in the truck pulls the deck level (the truck can't drive while the deck is off its rails). With the deck down, E in the truck winches a machine up the deck, even a broken-down or stuck one. The rear hitch tows bumper-pull trailers while the deck is level.
+
 ## Performance
 
 The 3D world only builds the trees, stumps, bushes, plants and houses near the camera, so the scene holds about a tenth of the objects it used to. Ground changes (mowing, digging, plowing) upload only the small patches that changed, with their mipmaps, instead of one big rectangle; this matters most in co-op, where two players far apart used to force huge uploads. The HUD only rewrites text that changed, and the co-op link skips a send when the connection is still backed up. Slow machines step down to lower quality automatically.

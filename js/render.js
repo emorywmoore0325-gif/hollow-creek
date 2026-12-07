@@ -1448,6 +1448,40 @@
       Pm('box', b, [0.87, 0.24, W / 2 + 0.1], [0.4, 0.06, 0.24], [-0.25, 0, 0])); // side chute
     return build(p);
   }
+  // a medium-duty conventional front end (the kind under a rollback or a box truck): a hood that slopes down to a tall grille,
+  // wide fenders that sweep over the steer tyres with the headlights in their front corners, a steel bumper. Cab front at x 3.3, nose at x ~5.05 (m).
+  function rbHood(W) { // one-piece tilt hood with the fenders built in, the way modern medium-duty trucks are made
+    const dk = '#1c1d1f', ch = COL.chrome, X = Math.PI / 2;
+    const xb = 3.3, xf = 5.02, L = xf - xb, yb = 1.98, yf = 1.7, sl = Math.atan2(yb - yf, L), xm = (xb + xf) / 2, ym = (yb + yf) / 2, hw = 1.06, bot = 1.12, R = 0.14;
+    const p = [
+      Pm('box', W, [xm, (bot + ym) / 2 - 0.07, 0], [L, ym - bot - 0.14, hw * 2]), // body of the hood (sides run straight down to the fender line)
+      Pm('box', W, [xm, ym - R * 0.5, 0], [L / Math.cos(sl), R * 1.2, hw * 2 - R * 2], [0, 0, -sl]), // top skin, sloping down to the nose
+      ...[1, -1].map((s2) => Pm('cyl', W, [xm, ym - R, s2 * (hw - R)], [R * 2, L / Math.cos(sl), R * 2], [0, 0, X - sl])), // rounded top edges
+      Pm('cyl', W, [xf - R, yf - R, 0], [R * 2, hw * 2 - R * 2, R * 2], [X, 0, 0]), // rounded nose edge
+      ...[1, -1].map((s2) => Pm('cyl', W, [xf - R, (bot + yf) / 2 - 0.07, s2 * (hw - R)], [R * 2, yf - bot - 0.14, R * 2])), // rounded front corners
+      Pm('box', W, [xf - R, (bot + yf) / 2 - 0.07, 0], [R * 2, yf - bot - 0.14, hw * 2 - R * 2]), // front face
+      ...[1, -1].flatMap((s2) => [
+        Pm('box', W, [4.86, 0.98, s2 * 0.9], [0.32, 0.36, 0.42]), Pm('box', W, [3.45, 1.0, s2 * 0.92], [0.3, 0.32, 0.38]), // fender skirts ahead of and behind the tyre
+        Pm('arch', '#141516', [4.1, 0.5, s2 * 0.9], [1.26, 1.26, 0.44]), Pm('arch', dk, [4.1, 0.5, s2 * (hw - 0.02)], [1.32, 1.32, 0.05]), // wheel-well liner and its trim lip
+        Pm('box', '#141516', [4.1, 1.1, s2 * 0.9], [1.2, 0.06, 0.4]), // the well's roof under the hood
+        Pm('box', ch, [xf + 0.005, 1.4, s2 * 0.8], [0.04, 0.2, 0.36]), Pm('box', '#e8eff4', [xf + 0.03, 1.4, s2 * 0.8], [0.01, 0.15, 0.3]), // headlight
+        Pm('box', ch, [xf - 0.18, 1.4, s2 * (hw + 0.005)], [0.3, 0.2, 0.01]), Pm('box', '#e8eff4', [xf - 0.18, 1.4, s2 * (hw + 0.012)], [0.26, 0.15, 0.005]), // wrapping round the corner
+        Pm('box', COL.amber, [xf - 0.4, 1.4, s2 * (hw + 0.006)], [0.14, 0.08, 0.005]), Pm('box', COL.amber, [xf + 0.02, 1.22, s2 * 0.82], [0.01, 0.06, 0.24]), // side marker, turn signal
+        Pm('box', '#d9dad6', [xm, 1.18, s2 * (hw + 0.004)], [L - 0.2, 0.012, 0.005]), // hood parting line
+      ]),
+      // grille set into the front: chrome surround, dark mesh, bars
+      Pm('box', ch, [xf + 0.01, 1.32, 0], [0.04, 0.68, 0.98]), Pm('box', '#141516', [xf + 0.03, 1.32, 0], [0.01, 0.58, 0.88]),
+      ...[1.1, 1.2, 1.3, 1.4, 1.5].map((y) => Pm('box', '#b9bdc2', [xf + 0.036, y, 0], [0.01, 0.03, 0.86])),
+      Pm('box', dk, [xb + 0.02, yb + 0.01, 0], [0.06, 0.03, hw * 2 - 0.3]), // cowl seam
+      // steel bumper, tow hooks, valance
+      Pm('box', '#cfd3d7', [5.18, 0.82, 0], [0.24, 0.32, 2.4]), Pm('box', '#9aa0a6', [5.305, 0.82, 0], [0.01, 0.05, 2.34]), ...[1, -1].map((s2) => Pm('box', '#c22', [5.3, 0.74, s2 * 0.62], [0.05, 0.08, 0.08])),
+      Pm('box', dk, [4.98, 0.66, 0], [0.24, 0.1, 1.8]),
+      // cab steps on brackets, tall mirrors
+      ...[1, -1].flatMap((s2) => [Pm('box', dk, [2.55, 0.8, s2 * 0.78], [0.08, 0.08, 0.62]), Pm('box', dk, [2.55, 0.78, s2 * 1.08], [0.6, 0.06, 0.3]), Pm('box', dk, [2.55, 0.48, s2 * 1.08], [0.6, 0.06, 0.3]), Pm('box', dk, [2.27, 0.63, s2 * 1.08], [0.04, 0.34, 0.3]),
+        Pm('box', dk, [3.15, 2.05, s2 * 1.25], [0.04, 0.04, 0.24]), Pm('box', dk, [3.12, 2.15, s2 * 1.38], [0.08, 0.42, 0.18]), Pm('box', '#9fb6c4', [3.08, 2.15, s2 * 1.38], [0.01, 0.36, 0.14])]),
+    ];
+    return p;
+  }
   const BIG_MODELS = {
     excavatorBase: (part) => { // 13-ton class, styled after the reference photos: rounded counterweight, vented engine hood,
       // black cab with big glass, steps and handrails, toolbox and fuel tank ahead of the deck
@@ -1637,6 +1671,57 @@
         ...wheelM(-1.9, 0.5, 0.84, 0.5, 0.26), ...wheelM(-1.9, 0.5, -0.84, 0.5, 0.26), ...wheelM(-1.9, 0.5, 1.12, 0.5, 0.26), ...wheelM(-1.9, 0.5, -1.12, 0.5, 0.26)];
       return build(p);
     },
+    rollback: () => { // medium-duty rollback chassis after the photos: white conventional cab, black frame, steer + pusher + tandem axles,
+      // a folded wheel-lift and receiver at the back. The deck and its tilt frame are separate (they move): see rbDeck below.
+      const W = '#f2f2ef', BK = '#1c1d1f', FR = '#232427', p = [
+        Pm('box', FR, [0.0, 0.9, 0], [9.3, 0.26, 0.95]), // frame rails
+        ...truckCabM(5.0, W, { hood: 1.75, cabL: 1.55, w: 2.3, hy: 1.12, cy: 1.12, ch: 1.6, semiHood: true, frontAxle: 4.1, wheelR: 0.5 }).filter((q) => q.pos[0] / MM < 3.33), // single cab (its own front end below)
+        ...rbHood(W),
+        Pm('box', '#2b2c2e', [2.47, 1.07, 0], [1.5, 0.1, 2.05]), ...[1, -1].flatMap((s2) => [Pm('box', FR, [1.85, 1.05, s2 * 0.4], [0.2, 0.12, 0.25]), Pm('box', FR, [3.1, 1.05, s2 * 0.4], [0.2, 0.12, 0.25])]), // cab floor pan and mounts on the rails
+        Pm('box', '#1d262c', [1.69, 2.3, 0], [0.02, 0.45, 1.3]), Pm('box', '#1c1d1f', [1.688, 2.3, 0], [0.012, 0.52, 1.38]), // rear window in its gasket
+        Pm('box', '#c9cdd2', [1.45, 0.62, 0.86], [0.5, 0.42, 0.42]), Pm('box', BK, [1.45, 0.62, -0.86], [0.5, 0.42, 0.42]), // DPF can, battery box
+        Pm('cyl', '#c9cdd2', [0.45, 0.66, 0.92], [0.56, 1.25, 0.56], [0, 0, Math.PI / 2]), Pm('cyl', '#9aa0a6', [0.45, 0.66, 0.92], [0.58, 0.04, 0.58], [0, 0, Math.PI / 2]), // fuel tank and strap
+        Pm('cyl', '#3a3b3d', [0.3, 0.62, -0.88], [0.34, 0.9, 0.34], [0, 0, Math.PI / 2]), Pm('cyl', '#3a3b3d', [-0.55, 0.62, -0.88], [0.34, 0.6, 0.34], [0, 0, Math.PI / 2]), // air tanks
+        Pm('box', '#2b2c2e', [1.2, 1.25, -1.05], [0.3, 0.42, 0.16]), ...[0, 1, 2].map((i) => Pm('cyl', '#b9bdc2', [1.13 + i * 0.07, 1.52, -1.1], [0.025, 0.24, 0.025])), // control valve bank and levers
+        Pm('box', FR, [-0.6, 0.62, 0], [0.5, 0.2, 0.7]), // cylinder base crossmember
+        // the folded wheel-lift and a receiver under the back of the frame
+        Pm('box', BK, [-4.7, 0.62, 0], [0.32, 0.36, 1.25]), Pm('box', '#3a3b3d', [-4.85, 0.55, 0], [0.12, 0.12, 1.6]), ...[1, -1].map((s2) => Pm('box', BK, [-4.92, 0.62, s2 * 0.62], [0.18, 0.3, 0.12])),
+        Pm('box', '#2b2c2e', [-4.78, 0.42, 0], [0.32, 0.1, 0.1]), Pm('box', '#c9cdd2', [-4.95, 0.42, 0], [0.06, 0.12, 0.12]),
+        ...[1, -1].flatMap((s2) => [Pm('box', BK, [-4.25, 0.55, s2 * 0.98], [0.04, 0.62, 0.62]), Pm('box', BK, [-1.6, 0.55, s2 * 0.98], [0.04, 0.5, 0.62])]), // mud flaps
+        ...wheelM(4.1, 0.5, 1.0, 0.5, 0.3, '#e9e9e4'), ...wheelM(4.1, 0.5, -1.0, 0.5, 0.3, '#e9e9e4'), // white steel 22.5s
+        ...[-0.95, -2.25, -3.55].flatMap((x) => [...wheelM(x, 0.5, 0.84, 0.5, 0.26, '#e9e9e4'), ...wheelM(x, 0.5, -0.84, 0.5, 0.26, '#e9e9e4'), ...wheelM(x, 0.5, 1.12, 0.5, 0.26, '#e9e9e4'), ...wheelM(x, 0.5, -1.12, 0.5, 0.26, '#e9e9e4')]),
+        ...[4.1, -0.95, -2.25, -3.55].map((x) => Pm('box', FR, [x, 0.5, 0], [0.16, 0.16, 1.9])), // axles
+        Pm('box', '#3a3b3d', [-2.9, 0.78, 0], [1.6, 0.12, 0.3]), ...[1, -1].map((s2) => Pm('box', '#3a3b3d', [-2.9, 0.72, s2 * 0.62], [1.7, 0.1, 0.12]))]; // tandem walking-beam suspension
+      return build(p);
+    },
+    rbDeck: () => { // the 24 ft steel deck: origin at its front edge on the deck surface, +x toward the cab
+      const BK = '#1c1d1f', RD = '#d0281f', WH = '#f1f1ee', L = 7.3, hw = 1.27, p = [
+        Pm('box', BK, [-L / 2 + 0.25, -0.05, 0], [L - 0.5, 0.1, hw * 2 - 0.06]), Pm('box', BK, [-L + 0.25, -0.1, 0], [0.5, 0.06, hw * 2 - 0.06], [0, 0, -0.18]), // plate, tapered tail
+        Pm('box', '#2a2b2e', [-L / 2 + 0.3, -0.2, 0], [L - 0.6, 0.22, 1.0])]; // centre spine
+      for (const s2 of [1, -1]) {
+        p.push(Pm('box', BK, [-L / 2, -0.12, s2 * hw], [L, 0.26, 0.08])); // side rail
+        for (let x = -0.15, i = 0; x > -L + 0.1; x -= 0.3, i++) p.push(Pm('box', i % 2 ? WH : RD, [x - 0.15, -0.06, s2 * (hw + 0.042)], [0.29, 0.07, 0.005])); // red/white conspicuity tape
+        for (let x = -0.6; x > -L + 0.3; x -= 0.75) p.push(Pm('box', '#2f3033', [x, -0.02, s2 * (hw - 0.04)], [0.12, 0.03, 0.06])); // stake pockets
+        p.push(Pm('box', '#c42a24', [-L + 0.1, -0.2, s2 * (hw - 0.15)], [0.04, 0.1, 0.18]), Pm('box', COL.amber, [-L / 2, -0.2, s2 * (hw + 0.045)], [0.08, 0.05, 0.01])); // tail light, side marker
+      }
+      for (let x = -0.5; x > -L + 0.4; x -= 0.6) p.push(Pm('box', '#26272a', [x, -0.17, 0], [0.08, 0.16, hw * 2 - 0.1])); // crossmembers
+      for (let z = -1.0; z <= 1.01; z += 0.4) p.push(Pm('box', '#2a2b2e', [-L / 2, 0.003, z], [L - 0.7, 0.006, 0.04])); // anti-skid strips
+      p.push(Pm('box', RD, [-L + 0.02, -0.12, 0], [0.01, 0.07, 2.2])); // tape across the tail
+      // headache rack: a tall steel panel with a sloped back brace, a light bar and work lights; the winch under it
+      p.push(Pm('box', BK, [-0.08, 0.7, 0], [0.12, 1.4, hw * 2 - 0.02]), Pm('box', '#2a2b2e', [-0.15, 0.7, 0], [0.04, 1.3, 2.2]),
+        ...[1, -1].map((s2) => Pm('box', BK, [-0.5, 0.62, s2 * 1.1], [0.07, 1.4, 0.08], [0, 0, -0.58])), // braces from the rack top back down to the deck
+        Pm('box', BK, [-0.12, 1.43, 0], [0.24, 0.06, hw * 2]), Pm('box', COL.amber, [-0.04, 1.5, 0], [0.12, 0.08, 1.1]), ...[1, -1].map((s2) => Pm('box', '#e6eef3', [-0.2, 1.48, s2 * 1.05], [0.06, 0.1, 0.16])),
+        Pm('cyl', '#2f3033', [-0.45, 0.2, 0], [0.32, 1.0, 0.32], [Math.PI / 2, 0, 0]), Pm('cyl', '#8a8f95', [-0.45, 0.2, 0], [0.36, 0.06, 0.36], [Math.PI / 2, 0, 0]), Pm('box', '#2f3033', [-0.32, 0.12, 0], [0.24, 0.22, 1.25]), // winch drum and housing
+        Pm('box', '#d9b23a', [-0.62, 0.2, 0], [0.14, 0.04, 0.04])); // cable end
+      return build(p);
+    },
+    rbFrame: () => { // the tilt frame: hinged at the back of the chassis (origin), reaching 2.6 m forward under the deck
+      const p = [...[1, -1].map((s2) => Pm('box', '#232427', [1.3, -0.2, s2 * 0.45], [2.6, 0.22, 0.14])), Pm('box', '#232427', [2.45, -0.2, 0], [0.16, 0.2, 1.0]), Pm('box', '#232427', [2.4, -0.3, 0], [0.3, 0.12, 0.4]),
+        ...[1, -1].map((s2) => Pm('cyl', '#3a3b3d', [0, -0.2, s2 * 0.45], [0.2, 0.22, 0.2], [Math.PI / 2, 0, 0])), Pm('box', '#2f3033', [0.8, -0.12, 0], [1.2, 0.06, 0.9])]; // hinge bosses, slide rails
+      return build(p);
+    },
+    rbCyl: () => build([Pm('cyl', '#2f3033', [0, 0.45, 0], [0.14, 0.9, 0.14]), Pm('cyl', '#3a3b3d', [0, 0.02, 0], [0.18, 0.08, 0.18])]), // tilt cylinder barrel (base at origin, along +y)
+    rbRod: () => build([Pm('cyl', '#d8dde2', [0, 0.5, 0], [0.07, 1.0, 0.07])]), // chrome rod (unit length along +y)
     fueltruck: () => { // medium-duty fuel & service truck: polished elliptical tank, walkway, hose reel cabinet
       const red = '#c8231d', tank = '#c9cdd2', X = Math.PI / 2;
       const p = [Pm('box', COL.black, [-0.3, 0.85, 0], [7.4, 0.3, 0.95]), ...truckCabM(3.7, red, { hood: 1.4, cabL: 1.6, w: 2.3, hy: 1.25, cy: 1.3, ch: 1.35 }),
@@ -3114,7 +3199,7 @@
       if (o.parent !== scene) scene.add(o);
       let lift = 0;
       if (r && r.held) { const u = S.units[r.held], mini = u && HC.EQUIP[u.kind].reach && HC.EQUIP[u.kind].reach < 20; lift = (0.08 + (u ? u.armT || 0 : 0) * (HC.baseOf(r.held) === 'tractor' ? 2.6 : mini ? 1.5 : 2.3)) * MM; }
-      else if (r && r.t) { const t = S.trailers.find((q) => q.id === r.t); lift = t ? (DECK_H[t.kind] || 0.6) * MM : 0; }
+      else if (r && r.t) { const t = S.trailers.find((q) => q.id === r.t); lift = !t ? 0 : t.kind === 'rbdeck' && S.units[t.hitch] ? HC.Rollback.liftAt(S.units[t.hitch], p.x, p.y).h * MM : (DECK_H[t.kind] || 0.6) * MM; }
       else if (r && r.u) lift = (HC.baseOf(r.u) === 'dually' ? 1.5 : 1.1) * MM;
       o.position.set(U(p.x), gh(p.x, p.y) + lift, U(p.y));
       o.rotation.y = -(p.a || 0);
@@ -3158,7 +3243,8 @@
         const lift = a.kind === 'bushhog' ? (host ? (S.units[a.on].armT || 0) * 0.5 * MM : 0) : a.kind === 'truckplow' ? (host ? (S.units[a.on].plowT || 0) * 0.45 * MM : 0) : a.kind === 'spreader' || a.kind === 'pusherXL' ? 0 : a.kind === 'vbox' ? 1.1 * MM : 0.3 * MM; // a raised truck plow rides 45 cm up; the V-box sits at bed height (in the bed, or up on its stands)
         const hu = host && S.units[a.on], hostDeck = hu ? S.trailers.find((t) => (hu.on ? t.id === hu.on.id : HC.Units.onDeck(t, hu))) : null; // riding with its tractor
         const dk = deck || (hostDeck && HC.RIDES(hu.kind) ? hostDeck : null), bed = a.on && a.on.startsWith('truck:') ? (HC.baseOf(a.on.slice(6)) === 'dually' ? 1.5 : 1.1) * MM : 0;
-        o.position.set(U(a.x), gh(a.x, a.y) + (dk ? (DECK_H[dk.kind] || 0.6) * MM : 0) + bed + lift, U(a.y));
+        const dkH = !dk ? 0 : dk.kind === 'rbdeck' && S.units[dk.hitch] ? HC.Rollback.liftAt(S.units[dk.hitch], a.x, a.y).h * MM : (DECK_H[dk.kind] || 0.6) * MM;
+        o.position.set(U(a.x), gh(a.x, a.y) + dkH + bed + lift, U(a.y));
         o.rotation.set(0, -a.a, a.kind === 'bushhog' && host ? (S.units[a.on].armT || 0) * 0.12 : 0);
         if (a.kind === 'bushhog' && host && S.units[a.on].working) o.position.y += HC.rand(-0.004, 0.004);
         if (o.userData.legs) o.userData.legs.visible = !host; // stands fold away once it's chained in the bed
@@ -3487,6 +3573,13 @@
       const rig = personRig(vest, k === 'land' || kk !== k ? '#ffffff' : '#f4c020');
       grp.add(rig); grp.userData.rig = rig.userData.rig;
       if (k === 'land') rig.userData.rig.arms[1].add(model(cache('landTool', () => build([Pm('cyl', '#9a7550', [0.12, -0.55, 0], [0.05, 1.2, 0.05], [0, 0, -0.35]), Pm('box', '#9aa0a6', [0.36, -1.12, 0], [0.22, 0.3, 0.03])]))));
+    } else if (k === 'rollback') { // chassis, plus the tilt frame and the deck on their own pivot so they can tilt and slide
+      grp.add(model(cache('big_rollback', BIG_MODELS.rollback)));
+      const G = HC.Rollback.G, piv = new THREE.Group(); piv.position.set(G.P * MM, G.DH * MM, 0);
+      piv.add(model(cache('rbFrame', BIG_MODELS.rbFrame)));
+      const deck = model(cache('rbDeck', BIG_MODELS.rbDeck)); deck.position.x = (G.DF - G.P) * MM; piv.add(deck);
+      const cyls = [1, -1].map((s2) => { const g = new THREE.Group(); g.position.set(-0.6 * MM, 0.66 * MM, s2 * 0.3 * MM); g.add(model(cache('rbCyl', BIG_MODELS.rbCyl))); const rod = model(cache('rbRod', BIG_MODELS.rbRod)); rod.position.y = 0.85 * MM; g.add(rod); g.userData.rod = rod; grp.add(g); return g; });
+      grp.add(piv); grp.userData.rb = { piv, deck, cyls };
     } else if (k === 'dually') {
       grp.add(duallyObj()); grp.userData.hasWheels = true;
     } else if (GLB_SPEC[k] && (window.HC_MODELS || {})[k] && THREE.GLTFLoader) {
@@ -3632,6 +3725,25 @@
     const ud = o.userData; ud.tp = (ud.tp ?? pitch) + (pitch - (ud.tp ?? pitch)) * 0.25; ud.tr = (ud.tr ?? roll) + (roll - (ud.tr ?? roll)) * 0.25;
     o.rotation.z = ud.tp; o.rotation.x = ud.tr;
   }
+  // the rollback's hydraulics: the tilt frame and deck turn about the back of the chassis, the deck slides along the frame,
+  // the tilt cylinders stay pinned between the chassis and the frame, and the winch cable runs to whatever it's pulling
+  const _rbA = new THREE.Vector3(), _rbB = new THREE.Vector3();
+  function rollbackAnim(o, u, S) {
+    const R0 = o.userData.rb, G = HC.Rollback.G, g = HC.Rollback.geom(u.rbQ);
+    R0.piv.rotation.z = g.th; R0.deck.position.x = (G.DF - g.s - G.P) * MM;
+    const c = Math.cos(g.th), sn = Math.sin(g.th), bx = G.P + 2.4 * c + 0.3 * sn, by = G.DH + 2.4 * sn - 0.3 * c; // the frame's cylinder pin
+    for (const cy of R0.cyls) {
+      const dx = bx - cy.position.x / MM, dy = by - cy.position.y / MM, len = Math.hypot(dx, dy);
+      cy.rotation.z = Math.atan2(dy, dx) - Math.PI / 2; cy.userData.rod.scale.y = Math.max(0.05, len - 0.85);
+    }
+    const w = u.winch && S.units[u.winch.k];
+    if (w) {
+      if (!R0.cable) { R0.cable = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), new THREE.LineBasicMaterial({ color: 0x1a1a1a })); scene.add(R0.cable); }
+      R0.deck.updateWorldMatrix(true, false); _rbA.set(-0.62 * MM, 0.2 * MM, 0); R0.deck.localToWorld(_rbA);
+      const wo = unitObjs[u.winch.k]; _rbB.set(U(w.x), (wo ? wo.position.y : gh(w.x, w.y)) + 0.4 * MM, U(w.y));
+      const pa = R0.cable.geometry.attributes.position; pa.setXYZ(0, _rbA.x, _rbA.y, _rbA.z); pa.setXYZ(1, _rbB.x, _rbB.y, _rbB.z); pa.needsUpdate = true; R0.cable.geometry.computeBoundingSphere(); R0.cable.visible = true;
+    } else if (R0.cable) R0.cable.visible = false;
+  }
   function syncUnits(S) {
     syncHose(S);
     for (const k in unitObjs) if (!S.units[k]) { scene.remove(unitObjs[k]); delete unitObjs[k]; } // sold
@@ -3644,9 +3756,11 @@
       const o = unitObjs[k];
       o.visible = !u.hidden;
       if (u.hidden) continue;
-      let lift = 0;
-      const deck = S.trailers.find((t) => (u.on ? t.id === u.on.id : HC.Units.onDeck(t, u)));
-      if (deck && HC.RIDES(k)) lift = (DECK_H[deck.kind] || 0.6) * MM;
+      let lift = 0, rbPitch = null;
+      const deck = S.trailers.find((t) => (u.on ? t.id === u.on.id : t.hitch !== k && HC.Units.onDeck(t, u))); // (never a truck's own bed or deck)
+      if (deck && deck.kind === 'rbdeck' && S.units[deck.hitch] && (u.on || HC.RIDES(k))) { // on the rollback's deck: its surface height here, and its slope
+        const tr = S.units[deck.hitch], L = HC.Rollback.liftAt(tr, u.x, u.y); lift = L.h * MM; rbPitch = L.th * Math.cos(HC.angDiff(u.a, tr.a));
+      } else if (deck && HC.RIDES(k)) lift = (DECK_H[deck.kind] || 0.6) * MM;
       else if (HC.RIDES(k)) {
         for (const t of S.trailers) {
           if (!RAMP[t.kind] || !t.rampsDown) continue;
@@ -3657,6 +3771,8 @@
       o.position.set(U(u.x), gh(u.x, u.y) + lift, U(u.y));
       o.rotation.y = -u.a;
       groundTilt(o, u.x, u.y, u.a, u.r || 14, lift > 0 || !!u.boarded);
+      if (rbPitch !== null) { o.rotation.z = rbPitch; o.rotation.x = 0; o.userData.tp = rbPitch; o.userData.tr = 0; }
+      if (o.userData.rb) rollbackAnim(o, u, S);
       winterGear(o, k);
       if (o.userData.arms) {
         o.userData.arms.rotation.z = (u.armT || 0) * 0.6 + (u.working ? Math.sin(performance.now() / 40) * 0.01 : 0);
