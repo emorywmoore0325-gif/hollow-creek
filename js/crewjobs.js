@@ -257,7 +257,7 @@
     if (!rig || !p) return;
     const keep = (u) => u && { x: u.x, y: u.y, a: u.a, on: u.on ? Object.assign({}, u.on) : null };
     const cj = {
-      id: j.id, crew: o.who, type: j.type, client: j.client, address: j.address, parcel: j.parcel, pay: j.pay, par: j.par, tier: j.tier,
+      id: j.id, inst: j.inst || null, crew: o.who, type: j.type, client: j.client, address: j.address, parcel: j.parcel, pay: j.pay, par: j.par, tier: j.tier,
       gear: can.gear, phase: 'load', t: 0, truck: rig.truck.kind, mower: rig.mower ? rig.mower.kind : null, trailer: rig.trailer ? rig.trailer.id : null,
       plow: rig.plow ? rig.plow.id : null,
       home: { truck: keep(rig.truck), mower: keep(rig.mower), trailer: rig.trailer && { x: rig.trailer.x, y: rig.trailer.y, a: rig.trailer.a, hitch: rig.trailer.hitch || null },
@@ -319,6 +319,8 @@
     C().stats.damages += damage;
     C().ratings.push(stars);
     C().jobsDone++;
+    if (cj.inst && HC.PUBLIC && stars <= 2) { C().instBan = C().instBan || {}; C().instBan[cj.inst] = (C().day || 1) + 7; }
+    if (HC.Clients) HC.Clients.checkUnlocks();
     for (const k of unitsOf(cj)) C().cond[k] = Math.max(0, (C().cond[k] ?? 100) - HC.rand(0.6, 1.6));
     cj.result = { stars, pay, damage, fuelCost };
     const name = HC.CREW[cj.crew].name.split(' ')[0];
@@ -409,6 +411,9 @@
         }
         cj.fuel += (u.moving ? 0.6 : 0.2) * dt / 60;
         cj.prog = Math.min(1, (L.wst.k || 0) / Math.max(1, L.work.length - 1));
+        if ((done || cj.t > par * 1.15) && cj.gear === 'mower' && cj.type === 'lawn_mowing') { // the trimmer and the last strips: the whole lawn ends up cut
+          const W = HC.world; for (let y = Math.floor(p.y / TS); y < Math.ceil((p.y + p.h) / TS); y++) for (let x = Math.floor(p.x / TS); x < Math.ceil((p.x + p.w) / TS); x++) if (W.tile(x, y) === T.TALL) G.setTile(x, y, T.MOWED);
+        }
         if (done || cj.t > par * 1.15) { settle(S, cj); cj.phase = cj.gear === 'mower' ? 'pack' : 'home'; L.path = null; cj.t = 0; } // trimming and the last strips: done about on par
         break;
       }

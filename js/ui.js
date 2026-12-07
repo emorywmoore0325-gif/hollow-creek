@@ -201,7 +201,7 @@
     if (co) action += co.ok ? `<div class="job-actions"><button class="btn crew-send" data-job="${j.id}">${esc(co.text)}</button></div>` : `<p class="small crew-note">${esc(co.text)}</p>`;
     return `
       <article class="job ${j.lost || locked || missing.length ? 'disabled' : ''}" style="--jc:${jt.color}">
-        <div class="job-top"><span class="job-type">${esc(jt.name)}</span><span class="job-no">WO-${1000 + (j.id % 9000)}</span></div>
+        <div class="job-top"><span class="job-type">${esc(jt.name)}${j.inst && HC.PUBLIC ? ` · <b class="inst">${esc(HC.PUBLIC[j.inst].short)} contract</b>` : ''}</span><span class="job-no">WO-${1000 + (j.id % 9000)}</span></div>
         <h3>${esc(j.client)}</h3>
         <p class="addr">${esc(j.address)}</p>
         <blockquote class="request">“${esc(j.request || jt.blurb)}”</blockquote>
@@ -460,6 +460,7 @@
         <section class="panel"><h3>Customer ratings</h3><div class="hists">${hist}</div>
           <p class="small">Your rating is the average of your last 10 jobs. A good rating brings bigger customers and makes counter-offers stick.</p>
           <ul class="tiers">${HC.TIERS.map((t, i) => `<li class="${HC.Co.tier() >= i ? 'on' : ''}">${esc(t.name)}: ${t.minRating ? t.minRating.toFixed(1) + '★, ' + t.minJobs + ' jobs' : 'open'}</li>`).join('')}</ul>
+          ${HC.PUBLIC ? `<h4 class="sec-sm">Public clients</h4><ul class="tiers">${HC.Clients.order.map((id) => { const c = HC.PUBLIC[id], ban = C.instBan && C.instBan[id] > C.day; return `<li class="${HC.Clients.qual(id) ? 'on' : ''}">${esc(c.name)}: ${c.minRating.toFixed(1)}★, ${c.minJobs} jobs${ban ? ` (dropped you until day ${C.instBan[id]})` : HC.Clients.qual(id) ? ' (on their vendor list)' : ''}</li>`; }).join('')}</ul><p class="small">Public clients pay more for work done right. A 1 or 2 star job gets you dropped from their list for a week.</p>` : ''}
         </section>
         <section class="panel"><h3>Game</h3><div class="btn-col">
           <button class="btn" id="b-mute">${HC.Audio.isMuted() ? 'Turn sound on' : 'Mute sound'}</button>

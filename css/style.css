@@ -406,3 +406,5 @@ table.eq td:nth-child(2) { width: 45%; padding: 0 10px; }
 #shop-panel .sb-opts .btn.on { border-color: #3d5a3a; background: #e3ead8; }
 #shop-panel footer { margin-top: 14px; display: flex; justify-content: flex-end; }
 @media (max-width: 600px) { #shop-panel { left: 16px; right: 16px; top: auto; height: 60vh; width: auto; } }
+.job-type .inst { color: #2f5a8a; font-weight: 700; }
+.sec-sm { margin: 12px 0 4px; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; }
