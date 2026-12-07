@@ -4224,10 +4224,11 @@
   const grassWhite = new THREE.Color(1, 1, 1), grassHi = new THREE.Color(1.55, 1.35, 0.45);
   // ---------- ruts: tyres and tracks cut dark, wet ruts in soft ground after rain, deeper and darker the more it sank ----------
   let rutMesh = null, rutN = 0;
-  const RUT_MAX = 5000, _rc = new THREE.Color(), _rLight = new THREE.Color('#5d4a34'), _rDeep = new THREE.Color('#2b2117');
+  const RUT_MAX = 5000, _rc = new THREE.Color(), _rLight = new THREE.Color('#3b2e20'), _rDeep = new THREE.Color('#17110b');
   function rutSeg(x0, y0, x1, y1, w, deep) {
     const len = Math.hypot(x1 - x0, y1 - y0), mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
-    _dummy.position.set(U(mx), gh(mx, my) + 0.025, U(my)); _dummy.rotation.set(0, -Math.atan2(y1 - y0, x1 - x0), 0); _dummy.scale.set(U(len) + 0.03, 1, w); _dummy.updateMatrix();
+    const h0 = gh(x0, y0), h1 = gh(x1, y1); // laid along the slope, so it hugs the ground end to end
+    _dummy.position.set(U(mx), (h0 + h1) / 2 + 0.03, U(my)); _dummy.rotation.set(0, -Math.atan2(y1 - y0, x1 - x0), Math.atan2(h1 - h0, U(len))); _dummy.scale.set(U(len) + 0.06, 1, w); _dummy.updateMatrix();
     const i = rutN++ % RUT_MAX;
     rutMesh.setMatrixAt(i, _dummy.matrix); rutMesh.setColorAt(i, _rc.copy(_rLight).lerp(_rDeep, deep));
     rutMesh.count = Math.min(RUT_MAX, rutN); rutMesh.instanceMatrix.needsUpdate = true; rutMesh.instanceColor.needsUpdate = true;

@@ -412,8 +412,8 @@
       const count = 1 + (tier > 1 ? 1 : 0) + (HC.chance(0.35) ? 1 : 0);
       return { count, pay: 520 * count + 180 + tier * 120, par: 40 * count + 40, summary: `${count} dead hazard tree${count > 1 ? 's' : ''} leaning toward the house` };
     },
-    firewood_delivery(tier) { const count = HC.randi(8, 14) + tier * 4; return { count, pay: count * 85 + 80, par: 45 + count * 2, summary: `${count} units of split firewood, dropped beside the drive` }; },
-    mulch_delivery(tier) { const count = HC.randi(6, 12) + tier * 4; return { count, pay: count * 82 + 100, par: 40 + count * 2, summary: `${count} units of mulch, dumped beside the drive` }; },
+    firewood_delivery(tier) { const count = HC.randi(8, 14) + tier * 4; return { count, pay: count * 85 + 80, par: Math.round(10 + count * 0.5), summary: `${count} units of split firewood, dropped beside the drive` }; },
+    mulch_delivery(tier) { const count = HC.randi(6, 12) + tier * 4; return { count, pay: count * 82 + 100, par: Math.round(10 + count * 0.5), summary: `${count} units of mulch, dumped beside the drive` }; },
     rock_picking(tier) { const count = HC.randi(10, 16) + tier * 5; return { count, pay: count * 26 + 140, par: 30 + count * 4, summary: `${count} rocks to pick off a field and haul away` }; },
     fence_line(tier) {
       const bushes = HC.randi(10, 16) + tier * 5, saplings = HC.randi(6, 10) + tier * 3;

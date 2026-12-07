@@ -353,7 +353,7 @@
       ['machines', 'Machines', `<div class="shop-grid">${keys.filter((k) => HC.EQUIP[k].move && HC.EQUIP[k].move !== 'car' && HC.EQUIP[k].move !== 'walk').map(card).join('')}</div>`],
       ['trucks', 'Trucks', `<div class="shop-grid">${trucks}</div>`],
       ['trailers', 'Trailers', `<div class="shop-grid">${trl}</div>`],
-      ['tools', 'Saws, attachments & snow gear', `<p class="small cat-note">${C.owned.saw ? 'Buy another of your saw so more than one of you can cut (co-op). Switching to a different model trades in your saws (40% of what one cost).' : 'You need a chainsaw to fell and buck trees. Climb out of the truck (F), then G picks it up.'}</p><div class="shop-grid">${saws}${tools.map(card).join('')}${snowCards}</div><p class="small cat-note">Snow gear: ${HC.seasonName ? esc(HC.seasonName()) + ', day ' + HC.seasonDay() + ' of ' + HC.SEASON_DAYS + '. ' : ''}Winter brings snow plowing and salting jobs. Rock salt is at the landscape supply pickup area (${HC.money(HC.SALT_PRICE || 16)} a unit): drive the spreader truck there and press E.</p>`],
+      ['tools', 'Saws, attachments & snow gear', `<p class="small cat-note">${C.owned.saw ? 'Buy another of your saw so more than one of you can cut (co-op). Switching to a different model trades in your saws (40% of what one cost).' : 'You need a chainsaw to fell and buck trees. Climb out of the truck (F), then G picks it up.'}</p><div class="shop-grid">${saws}${HC.fuelCanCard ? HC.fuelCanCard() : ""}${tools.map(card).join('')}${snowCards}</div><p class="small cat-note">Snow gear: ${HC.seasonName ? esc(HC.seasonName()) + ', day ' + HC.seasonDay() + ' of ' + HC.SEASON_DAYS + '. ' : ''}Winter brings snow plowing and salting jobs. Rock salt is at the landscape supply pickup area (${HC.money(HC.SALT_PRICE || 16)} a unit): drive the spreader truck there and press E.</p>`],
       ['supply', 'Landscape supply', supplySec()],
       ['upgrades', 'Upgrades', `<div class="shop-grid">${up}</div>`],
       ['property', 'Homes & yards', yards ? `<div class="shop-grid">${yards}</div>` : '<p class="empty">You own every yard.</p>'],
@@ -556,6 +556,8 @@
     },
     '.buy-saw'(d) { HC.Game.buySaw(d.id); return null; },
     '.buy-saw2'() { return HC.Game.buyExtraSaw(); },
+    '.buy-can'() { return HC.buyFuelCan(); },
+    '.fill-cans'() { return HC.fillFuelCans(); },
     '.buy-used'(d) { return HC.Market.buy(d.id); },
     '.buy-up'(d) {
       const C = HC.company, u = HC.UPGRADES[d.id], lv = HC.Co.level(d.id), price = u && u.prices[lv];
@@ -638,7 +640,7 @@
     const act = (sel, close) => bind(sel, (el) => doAct(sel, { ...el.dataset }, close));
     act('.take', true); act('.bid-timber', true); act('.fill-salt'); act('.counter'); act('#b-invoice', true); act('#b-switch', true);
     bind('.bid', (el) => { const inp = screen.querySelector(`.bid-in[data-id="${el.dataset.id}"]`); doAct('.bid', { id: el.dataset.id, amt: inp ? inp.value : 0 }); });
-    for (const sel of ['.buy-used', '.buy-eq', '.buy-tr', '.buy-more', '.buy-att', '.buy-pal', '.buy-mulch', '.buy-exp', '.buy-home', '.buy-winter', '.buy-quarry', '.buy-yard', '.buy-saw', '.buy-saw2', '.svc', '.wear-oh', '.wear-haul', '.wear-scrap', '.buy-up', '.hire', '.fire', '.repair', '#b-repair-all', '#b-fuel-all']) act(sel);
+    for (const sel of ['.buy-used', '.buy-eq', '.buy-tr', '.buy-more', '.buy-att', '.buy-pal', '.buy-mulch', '.buy-exp', '.buy-home', '.buy-winter', '.buy-quarry', '.buy-yard', '.buy-saw', '.buy-saw2', '.buy-can', '.fill-cans', '.svc', '.wear-oh', '.wear-haul', '.wear-scrap', '.buy-up', '.hire', '.fire', '.repair', '#b-repair-all', '#b-fuel-all']) act(sel);
     for (const sel of ['.sell-u', '.sell-t', '.sell-a']) bind(sel, (el) => armSell(el, () => { doAct(sel, { ...el.dataset }); return false; }));
   }
   function closePhone() { hide(); pauseWorld(false); }

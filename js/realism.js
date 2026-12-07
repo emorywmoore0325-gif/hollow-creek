@@ -17,7 +17,24 @@
   // tyres cut ruts, and once it's down far enough the wheels just spin and dig it deeper. Keep moving steadily and it
   // rides over; back out along your own ruts early and you get out; spin the wheels and you dig yourself in. ----------
   const SOFT = { [T.DIRT]: 1.35, [T.BED]: 1.35, [T.FIELD]: 1.2, [T.MULCH]: 1.05, [T.TALL]: 1, [T.GRASS]: 0.95, [T.MOWED]: 0.9, [T.SOD]: 0.9 };
-  HC.mudSoft = (S, x, y) => (S && S.weather && S.weather.wet && SOFT[HC.Lot.tile(S.lot, x, y)]) || 0;
+  // where the water goes: low-lying ground (hollows, valley floors, creek bottoms) stays soft and soggy; ground up on a
+  // rise or a slope drains, so it only ruts a little. 0.2 = high and dry .. 1.6 = the wettest bottom land. Per tile, worked out once.
+  let lowW = null, lowG = null;
+  HC.lowness = (x, y) => {
+    const w = HC.world; if (!w || !w.hT) return 1;
+    const W = w.w, H = w.h, tx = HC.clamp(Math.floor(x / TS), 0, W - 1), ty = HC.clamp(Math.floor(y / TS), 0, H - 1), i = ty * W + tx;
+    if (lowW !== w) { lowW = w; lowG = new Float32Array(W * H).fill(-1); }
+    if (lowG[i] >= 0) return lowG[i];
+    const cx = (tx + 0.5) * TS, cy = (ty + 0.5) * TS, h = HC.World.heightAt(cx, cy);
+    let sum = 0, n = 0;
+    for (const r of [4, 9]) for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6; sum += HC.World.heightAt(cx + Math.cos(a) * r * TS, cy + Math.sin(a) * r * TS); n++; }
+    const rel = h - sum / n; // below the ground around it: water drains to here
+    const depress = HC.clamp(-rel / 0.5, -1, 1), nearWater = HC.clamp(1 - (h - (w.WATER_Y ?? -99)) / 1.5, 0, 1);
+    return (lowG[i] = HC.clamp(0.35 + 0.75 * Math.max(0, depress) + 0.9 * nearWater - 0.25 * Math.max(0, -depress), 0.2, 1.6));
+  };
+  // the ground is wet on a rainy day and stays wet through the next day while it drains
+  HC.groundWet = (S) => { const c = C(); if (!S || !S.weather) return 0; if (S.weather.wet) { c.rainDay = c.day || 1; return 1; } return c.rainDay && (c.day || 1) - c.rainDay === 1 ? 0.65 : 0; };
+  HC.mudSoft = (S, x, y) => { const wet = HC.groundWet(S), s = wet && SOFT[HC.Lot.tile(S.lot, x, y)]; return s ? s * wet * HC.lowness(x, y) : 0; };
   HC.isTracked = (k) => /track|crawler|dozer|excavator/i.test((HC.EQUIP[k] || HC.EQUIP[HC.baseOf(k)] || {}).name || '');
   function mudSpray(u, dir, dt, hard) { // clods flung off the back of the spinning tyres (off the front in reverse)
     if (Math.random() > dt * 14 * hard) return;
@@ -41,14 +58,16 @@
     const weight = Math.pow(mass / 8, 0.7);
     // a rolling machine settles to the rut depth the ground can hold it at; past about half a wheel down the tyres start
     // to slip, and slipping tyres dig. Backing out runs on the ruts it already packed, so it slips later.
-    const settle = HC.clamp(soft * press * weight * 0.5, 0, 0.95);
-    const slipFrom = thr < 0 ? 0.75 : 0.55;
-    const slip = !thr ? 0 : speed < 6 && sink > 0.12 ? 1 : HC.clamp((sink - slipFrom) / (1 - slipFrom), 0, 1);
+    const settle = HC.clamp(soft * press * weight * 0.38, 0, 0.95);
+    const slipFrom = thr < 0 ? 0.8 : 0.6;
+    const slip = !thr ? 0 : speed < 1.5 && sink > 0.3 ? 1 : HC.clamp((sink - slipFrom) / (1 - slipFrom), 0, 1);
     const spinning = slip > 0;
     let rate = (u.moving && sink < settle ? 0.06 : 0) + soft * press * weight * 0.16 * slip;
+    if (!spinning && u.moving && sink > settle + 0.02) rate -= 0.04; // onto firmer ground than it sank in: it climbs up out of its ruts
     if (!spinning && speed > 45) rate -= 0.045 * Math.min(1.5, (speed - 45) / 45); // momentum carries it over the top
-    if (thr < 0 && (u.v || 0) < -3 && sink < slipFrom) rate = Math.min(rate, -0.07); // backing out the way it came, in its own ruts
-    sink = HC.clamp(sink + rate * dt, 0, mass < 5 ? 0.72 : 1); // light trucks rut and bog but don't bury themselves (and can always back out)
+    if (thr < 0 && (u.v || 0) < -0.5 && sink < slipFrom) rate = Math.min(rate, -0.08); // backing out the way it came, in its own ruts
+    const low = HC.lowness(u.x, u.y);
+    sink = HC.clamp(sink + rate * dt, 0, mass < 5 ? 0.72 : low < 0.8 ? 0.55 : 1); // light trucks never bury themselves; nothing gets stuck on ground that drains // light trucks rut and bog but don't bury themselves (and can always back out)
     u.sink = sink; u.slipF = slip;
     if (spinning) { u.slip = thr * (spec.speed || 60) * 0.6 * slip; mudSpray(u, thr, dt, 0.3 + slip * 0.7); }
     else if (u.moving && sink > 0.2) mudSpray(u, Math.sign(u.v), dt, 0.15);
@@ -131,7 +150,7 @@
   U.hint = function (u, S) {
     if (u && u.broken) return `Broken down. E: call a mobile mechanic (about ${HC.money(260 + Math.round(repairCost(u.kind) * 0.3))}, 1 hour), or bring the service truck alongside.`;
     if (u && !u.stuck && u.sink > 0.15 && !u.on) { const pc = Math.round(u.sink * 100), bar = '█'.repeat(Math.round(u.sink * 10)) + '░'.repeat(10 - Math.round(u.sink * 10));
-      return `Sinking ${bar} ${pc}%: ${u.sink > 0.55 ? 'it is starting to slip. Ease off and back straight out in your ruts.' : 'keep a steady speed, or back out the way you came.'}`; }
+      return `Sinking ${bar} ${pc}%: ${u.sink > 0.6 ? 'it is starting to slip. Ease off and back straight out in your ruts.' : 'keep a steady speed, or back out the way you came.'}`; }
     if (u && u.stuck) return 'Stuck in the mud. E: call a wrecker ($280, 45 min), or have another truck or machine back up close and press R to pull it out.';
     if (u && HC.EQUIP[HC.baseOf(u.kind)] && HC.EQUIP[HC.baseOf(u.kind)].service) {
       const o = nearest(u, S, 46, (q) => engine(q.kind) || q.stuck);
