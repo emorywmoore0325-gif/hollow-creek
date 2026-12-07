@@ -297,6 +297,8 @@
     },
     snow_lot(lot) { // a commercial lot: the building, then blacktop with rows of stalls out to the road, all under snow
       lot.trees = [];
+      const hs = lot.house; // a commercial building, not a house: block walls, a flat roof, a storefront
+      Object.assign(hs, { style: 'store', garage: null, wall: HC.pick(['#b8ada0', '#a89c8c', '#c8bfb0', '#8f8a84', '#a5634a']), roof: '#5e6164', trim: HC.pick(['#e8e4da', '#3a3d40', '#c9c6be']), door: HC.pick(['#2f5a8a', '#8a2a2a', '#2f6a4a', '#b8862a']) });
       const top = Math.ceil((lot.house.y + lot.house.h) / TS) + 1, x0 = 2, x1 = Math.floor(lot.pw / TS) - 2, y1 = Math.floor(lot.roadY / TS);
       lot.bushes = []; lot.items = [];
       for (let y = top; y < y1; y++) for (let x = x0; x < x1; x++) if (lot.tiles[y * lot.w + x] !== T.WATER) lot.set(x, y, T.SNOW);
@@ -338,7 +340,7 @@
       const z = HC.world.zone, inner = z && { x: z.x + TS * 1.5, y: z.y + TS * 1.5, w: z.w - TS * 3, h: z.h - TS * 3 };
       const blocking = (S.lot.snowPiles || []).filter((p) => inner && p.n > 3 && HC.inRect(p.x, p.y, inner)).length;
       return [{ label: S.job.type === 'snow_lot' ? 'Plow the parking lot' : 'Plow the driveway and apron', n: snow <= okSnow ? 1 : 0, of: 1, left: Math.max(0, snow - okSnow) },
-        { label: 'Push the snow piles to the edges', n: blocking ? 0 : 1, of: 1, left: blocking },
+        { label: 'Push the snow piles to the edges', n: snow <= okSnow && !blocking ? 1 : 0, of: 1, ...(snow <= okSnow ? { left: blocking } : {}) }, // not done until the lot is actually plowed
         { label: S.job.type === 'snow_lot' ? 'Salt the parking lot' : 'Salt the driveway', n: Math.min(salt, needSalt), of: needSalt, left: Math.max(0, needSalt - salt) }];
     },
     snow_lot: (S) => G.OBJECTIVES.snow_plowing(S),

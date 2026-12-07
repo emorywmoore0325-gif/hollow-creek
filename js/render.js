@@ -56,7 +56,7 @@
     for (const h of world.houses) { const fz = h.y + h.h + 1, y = gh(h.x + h.w / 2, fz); fx.push(P('box', '#2d2f31', [U(h.x + h.w * 0.5), y + 0.64, U(fz) + 0.02], [0.1, 0.14, 0.06]), P('box', '#ffe9b0', [U(h.x + h.w * 0.5), y + 0.62, U(fz) + 0.05], [0.07, 0.09, 0.02])); }
     // mailboxes out at the street, beside each driveway
     for (const h of world.houses) {
-      if (h.yard || !h.style) continue; const pc = world.parcels.find((q) => q.id === h.parcel); if (!pc) continue;
+      if (h.yard || !h.style || h.style === 'store') continue; const pc = world.parcels.find((q) => q.id === h.parcel); if (!pc) continue;
       const mx = h.x + h.w / 2 - TS * 1.7, mz = pc.flip ? pc.y + 4 : pc.y + pc.h - 4, y = gh(mx, mz), x = U(mx), z = U(mz), c = ['#2a2b2d', '#2f5a8a', '#8a2a2a', '#d8d4c8'][Math.abs(Math.floor(h.x + h.y)) % 4];
       fx.push(P('box', '#6a4a30', [x, y + 0.18, z], [0.04, 0.37, 0.04]), P('box', c, [x, y + 0.4, z], [0.08, 0.09, 0.17]), P('cyl', c, [x, y + 0.445, z], [0.085, 0.17, 0.085], [Math.PI / 2, 0, 0]), P('box', '#d23a2a', [x + 0.05, y + 0.46, z], [0.01, 0.07, 0.02]));
     }
@@ -591,6 +591,22 @@
       body.push(Pm('box', '#8a8580', [-W / 2 - 0.6, 3.0, 0], [1.1, 6.0, 1.4]), Pm('box', '#6f6a66', [-W / 2 - 0.6, 6.1, 0], [0.8, 0.4, 1.0]));
       body.push(Pm('box', '#7a5a3a', [0, 0.5, front + 1.2], [W * 0.7, 0.15, 2.2]), Pm('box', '#6a4a2a', [-W * 0.32, 1.6, front + 2.2], [0.25, 2.2, 0.25]), Pm('box', '#6a4a2a', [W * 0.32, 1.6, front + 2.2], [0.25, 2.2, 0.25]),
         Pm('box', h.roof, [0, 2.75, front + 1.2], [W * 0.75, 0.1, 2.5], [0.25, 0, 0]));
+    } else if (st === 'store') { // a one-storey commercial block: split-face block walls, a parapet with a metal cap, a storefront of glass and aluminium, a blank sign band, rooftop units
+      const wallH = 4.6, cap = HC.shade(h.trim, -0.15);
+      body.push(Pm('box', HC.shade(h.wall, -0.25), [0, 0.3, 0], [W + 0.1, 0.6, D + 0.1]), Pm('box', h.wall, [0, wallH / 2, 0], [W, wallH, D]));
+      for (let y = 0.8; y < wallH; y += 0.4) body.push(Pm('box', HC.shade(h.wall, -0.08), [0, y, front + 0.01], [W, 0.02, 0.02]), Pm('box', HC.shade(h.wall, -0.08), [W / 2 + 0.01, y, 0], [0.02, 0.02, D]), Pm('box', HC.shade(h.wall, -0.08), [-W / 2 - 0.01, y, 0], [0.02, 0.02, D]));
+      body.push(Pm('box', h.roof, [0, wallH + 0.04, 0], [W - 0.3, 0.08, D - 0.3])); // the membrane roof inside the parapet
+      for (const [x, z, w2, d2] of [[0, front - 0.1, W + 0.1, 0.25], [0, -front + 0.1, W + 0.1, 0.25], [W / 2 - 0.1, 0, 0.25, D], [-W / 2 + 0.1, 0, 0.25, D]]) body.push(Pm('box', cap, [x, wallH + 0.45, z], [w2, 0.9, d2]));
+      const sfW = W * 0.62; // storefront: dark mullions over a glass wall, a pair of glass doors in the middle
+      body.push(Pm('box', '#7f9aa6', [0, 1.65, front + 0.03], [sfW, 2.7, 0.05]));
+      for (let x = -sfW / 2; x <= sfW / 2 + 0.01; x += sfW / 6) body.push(Pm('box', '#2c3033', [x, 1.65, front + 0.07], [0.09, 2.75, 0.06]));
+      body.push(Pm('box', '#2c3033', [0, 0.32, front + 0.07], [sfW, 0.1, 0.06]), Pm('box', '#2c3033', [0, 3.0, front + 0.07], [sfW, 0.1, 0.06]), Pm('box', '#2c3033', [0, 2.35, front + 0.07], [sfW, 0.06, 0.06]));
+      body.push(Pm('box', '#c9c6be', [0, 3.75, front + 0.06], [sfW + 1.0, 0.95, 0.12]), Pm('box', HC.shade(h.door, 0.15), [0, 3.75, front + 0.13], [sfW * 0.55, 0.55, 0.03])); // blank sign band with a coloured panel
+      body.push(Pm('box', '#3a3d40', [0, 3.22, front + 0.6], [sfW + 1.2, 0.12, 1.2])); // canopy over the storefront
+      for (const x of [-sfW / 2 - 0.6, sfW / 2 + 0.6]) body.push(Pm('box', '#2c2e30', [x, 2.6, front + 0.06], [0.22, 0.3, 0.12]), Pm('box', '#fff2c4', [x, 2.52, front + 0.12], [0.16, 0.08, 0.02])); // wall packs
+      body.push(Pm('box', '#6a6d70', [W * 0.38, 1.05, -front - 0.04], [1.0, 2.1, 0.06]), Pm('box', '#4b4e51', [-W * 0.3, 1.5, -front - 0.04], [3.2, 3.0, 0.06])); // back: steel man door and a loading door
+      for (const [x, z] of [[-W * 0.22, -D * 0.12], [W * 0.2, D * 0.05]]) body.push(Pm('box', '#b4b7b9', [x, wallH + 0.5, z], [1.8, 1.0, 1.2]), Pm('box', '#8d9093', [x, wallH + 1.02, z], [1.6, 0.04, 1.0]), Pm('cyl', '#5a5d60', [x + 0.4, wallH + 1.03, z], [0.5, 0.04, 0.5]));
+      body.push(Pm('box', '#c4c2bc', [0, 0.08, front + 1.3], [W, 0.16, 2.4])); // concrete walk along the front
     } else { // modern: two flat-roofed boxes, dark siding, wood accent, big glass
       const h1 = 3.2, h2 = 6.0, wA = W * 0.58, wB = W - wA;
       body.push(Pm('box', h.wall, [-W / 2 + wA / 2, h1 / 2, 0], [wA, h1, D]), Pm('box', HC.shade(h.wall, 0.1), [W / 2 - wB / 2, h2 / 2, -D * 0.1], [wB, h2, D * 0.8]),
@@ -610,7 +626,7 @@
     }
     // the lived-in bits: a mulched bed of shrubs and flowers along the front, downspouts, an AC unit, a porch light, a house number and a mailbox
     const rr = rnd(Math.floor(h.x + h.y) % 997), bedW = W - 1.2, bx0 = cx - bedW / 2, fz = front + (st === 'farmhouse' ? 3.0 : st === 'cabin' ? 2.6 : 0.75);
-    if (st !== 'modern') {
+    if (st !== 'modern' && st !== 'store') {
       p.push(Pm('box', '#4a3020', [cx, 0.06, fz], [bedW, 0.12, 1.0]));
       for (let x = bx0 + 0.6; x < bx0 + bedW - 0.4; x += 1.3 + rr() * 0.6) {
         if (Math.abs(x - cx) < 1.1) continue; // keep the walk to the door clear
@@ -620,8 +636,10 @@
     }
     for (const sx of [-1, 1]) p.push(Pm('box', '#e8e6e0', [sx * (Wt / 2 + 0.05), 1.5, front - 0.1], [0.12, 2.8, 0.12])); // downspouts at the front corners
     p.push(Pm('box', '#b9bcbf', [Wt / 2 + 0.55, 0.45, -D * 0.2], [0.8, 0.8, 0.8]), Pm('cyl', '#5a5d60', [Wt / 2 + 0.55, 0.87, -D * 0.2], [0.6, 0.04, 0.6])); // AC condenser
-    p.push(Pm('box', '#2a2b2d', [cx + 0.95, 2.35, front + 0.08], [0.16, 0.26, 0.12]), Pm('box', '#ffe9b0', [cx + 0.95, 2.32, front + 0.15], [0.1, 0.14, 0.02])); // porch light
-    p.push(Pm('box', '#2a2b2d', [cx - 0.95, 2.0, front + 0.06], [0.5, 0.18, 0.03]), Pm('box', '#d6b25a', [cx - 0.95, 2.0, front + 0.08], [0.4, 0.08, 0.01])); // house number plaque
+    if (st !== 'store') {
+      p.push(Pm('box', '#2a2b2d', [cx + 0.95, 2.35, front + 0.08], [0.16, 0.26, 0.12]), Pm('box', '#ffe9b0', [cx + 0.95, 2.32, front + 0.15], [0.1, 0.14, 0.02])); // porch light
+      p.push(Pm('box', '#2a2b2d', [cx - 0.95, 2.0, front + 0.06], [0.5, 0.18, 0.03]), Pm('box', '#d6b25a', [cx - 0.95, 2.0, front + 0.08], [0.4, 0.08, 0.01])); // house number plaque
+    }
     return build(p);
   }
   function houseGeo(h) {
@@ -2606,10 +2624,10 @@
     points.frustumCulled = false;
     scene.add(points);
     const rg = new THREE.BufferGeometry();
-    rg.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(500 * 6), 3));
+    rg.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(900 * 6), 3));
     rain = new THREE.LineSegments(rg, new THREE.LineBasicMaterial({ color: '#cfe0ff', transparent: true, opacity: 0.55 }));
     rain.frustumCulled = false; rain.visible = false;
-    rain.userData.drops = Array.from({ length: 500 }, () => ({ x: HC.rand(-30, 30), y: HC.rand(0, 25), z: HC.rand(-30, 30) }));
+    rain.userData.drops = Array.from({ length: 900 }, () => ({ x: HC.rand(-30, 30), y: HC.rand(0, 25), z: HC.rand(-30, 30) }));
     scene.add(rain);
     marker = new THREE.Mesh(new THREE.RingGeometry(0.62, 0.75, 32), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.85, depthWrite: false }));
     marker.rotation.x = -Math.PI / 2;
@@ -4382,8 +4400,9 @@
     sky.material.color.set('#ffffff').lerp(new THREE.Color('#9aa3ad'), HC.clamp((w.dark || 0) * 2.5, 0, 1)).lerp(new THREE.Color('#ffb08a'), eve * 0.6 * (1 - night)).lerp(new THREE.Color('#2a3550'), night * 0.9);
     sky.position.copy(camera.position);
     scene.fog.near = w.wet ? 25 : 42; scene.fog.far = w.wet ? 70 : 100;
-    sun.intensity = LIGHT.sun * (1 - dark * 0.9) * (1 - night * 0.5);
-    hemi.intensity = LIGHT.hemi * (1 - dark * 0.8); hemi.color.set('#cfe4ff').lerp(new THREE.Color('#5a6c9a'), night); hemi.groundColor.set('#4a5a32').lerp(new THREE.Color('#1c2230'), night);
+    const oc = HC.clamp((w.dark || 0) / 0.2, 0, 1); // cloud cover: under a gray sky the sun is a soft wash, not hard shadows
+    sun.intensity = LIGHT.sun * (1 - dark * 0.9) * (1 - night * 0.5) * (1 - oc * 0.72);
+    hemi.intensity = LIGHT.hemi * (1 - dark * 0.8) * (1 + oc * 0.45); hemi.color.set('#cfe4ff').lerp(new THREE.Color('#5a6c9a'), night); hemi.groundColor.set('#4a5a32').lerp(new THREE.Color('#1c2230'), night);
     bodyMat.envMapIntensity = fadeMat.envMapIntensity = 0.75 * (1 - dark * 0.7);
     sun.color.set('#fff3d6').lerp(new THREE.Color('#ff9a55'), eve * (1 - night)).lerp(new THREE.Color('#8fa6e0'), night); // sunset, then cold moonlight
     rain.visible = !!w.wet || !!w.snow;
@@ -4394,7 +4413,7 @@
         d.y -= dt * (w.snow ? 3.5 : 22); d.x -= dt * (w.snow ? 1.2 + Math.sin(d.z + d.y) * 0.8 : 3);
         if (d.y < 0) { d.y = 25; d.x = HC.rand(-30, 30); d.z = HC.rand(-30, 30); }
         const x = cam.tx + d.x, z = cam.tz + d.z;
-        if (w.snow) arr.set([x, d.y, z, x + 0.06, d.y + 0.07, z], i * 6); else arr.set([x, d.y, z, x - 0.12, d.y + 0.6, z], i * 6);
+        if (w.snow) arr.set([x, d.y, z, x + 0.06, d.y + 0.07, z], i * 6); else arr.set([x, d.y, z, x - 0.2, d.y + 1.1, z], i * 6);
       });
       rain.geometry.attributes.position.needsUpdate = true;
     }

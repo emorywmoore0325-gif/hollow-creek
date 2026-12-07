@@ -196,7 +196,7 @@
   };
 
   // ---------- roofs ----------
-  HC.roofTop = (h) => { const D = (h.h / TS) * 3; return { ranch: 3.2 + D * 0.22, cape: 3.4 + D * 0.5, colonial: 8.2, farmhouse: 5.8 + D * 0.45 }[h.style || 'ranch'] || 6; };
+  HC.roofTop = (h) => { const D = (h.h / TS) * 3; return { ranch: 3.2 + D * 0.22, cape: 3.4 + D * 0.5, colonial: 8.2, farmhouse: 5.8 + D * 0.45, store: 5.5, modern: 6.2 }[h.style || 'ranch'] || 6; };
 
   // ---------- the job: tree trimming ----------
   HC.JOBS.tree_trim = { name: 'Tree Trimming (Bucket Truck)', color: '#3d8b5a', needs: ['bucket'], disposal: 'haul',
