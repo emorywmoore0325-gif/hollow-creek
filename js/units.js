@@ -190,6 +190,7 @@
     for (const t of lot.trees) if ((t.state === 'standing') && Math.abs(t.x - x) < 40 && Math.abs(t.y - y) < 40 && HC.dist(t.x, t.y, x, y) < t.trunkR + r * treeK) return true;
     for (const h of lot.houses) if (HC.circleRectHit(x, y, r * 0.8, h)) return true;
     for (const b of lot.boulders) if (HC.dist(b.x, b.y, x, y) < b.r + r * 0.7) return true;
+    for (const p of lot.poles) if (Math.abs(p.x - x) < 40 && Math.abs(p.y - y) < 40 && HC.dist(p.x, p.y, x, y) < p.r + r * 0.6) return true; // a utility pole doesn't give
     if (treeK !== 0.35) for (const f of lot.fences) if (!f.broken && Math.abs(f.x - x) < 60 && Math.abs(f.y - y) < 60 && HC.circleRectHit(x, y, r * 0.7, f)) return true; // fences are solid to a trailer too
     return false;
   }
@@ -209,6 +210,9 @@
       for (const f of lot.fences) if (!f.broken && Math.abs(f.x - q.x) < 60 && Math.abs(f.y - q.y) < 60) HC.pushOutRect(q, f);
       for (const hs of lot.houses) HC.pushOutRect(q, hs);
       for (const sh of lot.sheds) for (const p of shedPosts(sh)) if (Math.abs(p.x - q.x) < 50 && Math.abs(p.y - q.y) < 50) HC.pushOutCircle(q, p.x, p.y, 4);
+      for (const p of lot.poles) if (Math.abs(p.x - q.x) < 40 && Math.abs(p.y - q.y) < 40) HC.pushOutCircle(q, p.x, p.y, p.r); // the nose or the tailgate meets a pole, a trunk or a boulder
+      for (const b of lot.boulders) if (Math.abs(b.x - q.x) < 70 && Math.abs(b.y - q.y) < 70) HC.pushOutCircle(q, b.x, b.y, b.r);
+      for (const t of lot.trees) if ((t.state === 'standing' || t.state === 'falling') && Math.abs(t.x - q.x) < 40 && Math.abs(t.y - q.y) < 40) HC.pushOutCircle(q, t.x, t.y, t.trunkR);
       const dx = q.x - qx, dy = q.y - qy;
       if (dx || dy) { u.x += dx; u.y += dy; if (Math.sign(u.v || 0) === Math.sign(off)) u.v = (u.v || 0) * 0.2; } // the bumper hit: it stops, it doesn't drive through
     }
@@ -680,7 +684,7 @@
         for (const o of towed) {
           // a house, boulder or the creek stops the rig; a tree only drags at the trailer and it scrapes past (no stop-start stutter)
           const tr = HC.TRAILERS[o.t.kind].r;
-          if (trailerBlocked(S, o.t, o.t.x, o.t.y, o.t.a, -99) && !trailerBlocked(S, o.t, o.x, o.y, o.a, -99)) {
+          if (trailerBlocked(S, o.t, o.t.x, o.t.y, o.t.a, 0.15) && !trailerBlocked(S, o.t, o.x, o.y, o.a, 0.15)) { // 0.15: a fender can brush bark, but the deck can't pass through a trunk
             u.x = px; u.y = py; u.v = 0;
             Object.assign(o.t, { x: o.x, y: o.y, a: o.a });
             HC.Game.hintOnce('The trailer is up against something solid. Back up and take a wider line.');
