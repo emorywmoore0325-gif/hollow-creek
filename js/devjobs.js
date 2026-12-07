@@ -110,7 +110,7 @@
         { label: 'Fell the marked timber', n: down, of: marked.length },
         { label: 'Buck it into logs', n: bucked, of: marked.length },
         { label: 'Truck every log to the sawmill', n: left || bucked < marked.length ? 0 : 1, of: 1, left },
-        { label: `Logs sold so far: ${HC.money(sold)} (bid ${HC.money(S.job.bid || 0)})`, n: 1, of: 1 },
+        { label: `Logs sold so far: ${HC.money(sold)} (bid ${HC.money(S.job.bid || 0)})`, n: 1, of: 1, note: true },
       ];
     },
   });

@@ -447,10 +447,20 @@
         P('cyl', '#b8935c', [l / 2 + 0.01, r, 0], [r * 0.7, 0.01, r * 0.7], [0, 0, Math.PI / 2])]);
     });
   }
-  const brushGeo = (seed) => cache('brush' + (Math.floor(seed) % 3), () => {
-    const r = rnd(Math.floor(seed) % 3 + 11), parts = [];
-    for (let i = 0; i < 4; i++) parts.push(P('cyl6', '#6b4a2b', [0, 0.12, 0], [0.05, 0.95, 0.05], [0, r() * 3, Math.PI / 2 - 0.2]));
-    for (let i = 0; i < 6; i++) { const a = i * 1.1; parts.push(P('ico0', i % 2 ? '#4d7d2e' : '#6a9a3a', [Math.cos(a) * 0.24, 0.18 + r() * 0.12, Math.sin(a) * 0.24], [0.34, 0.28, 0.34])); }
+  const brushGeo = (seed) => cache('brush' + (Math.floor(seed) % 3), () => { // cut brush: a loose heap of limbs lying every which way, forked twigs, leafy sprigs going limp
+    const r = rnd(Math.floor(seed) % 3 + 11), parts = [], bark = ['#6b4a2b', '#5a4030', '#7a6650', '#4e3a2a'], leaf = ['#4d7d2e', '#5f8f34', '#6a9a3a', '#7a8a3a', '#46702c'];
+    for (let i = 0; i < 8; i++) {
+      const yaw = r() * 6.28, L = 0.6 + r() * 0.5, rad = 0.025 + r() * 0.03, tilt = (r() - 0.4) * 0.35, ox = (r() - 0.5) * 0.3, oz = (r() - 0.5) * 0.3, y = 0.04 + r() * 0.16;
+      const c = Math.cos(yaw), sn = Math.sin(yaw);
+      parts.push(P('cyl6', bark[i % 4], [ox, y, oz], [rad * 2, L, rad * 2], [0, yaw, Math.PI / 2 - tilt]));
+      for (let k = 0; k < 2; k++) { // forks off the limb, then the leaves out at the ends
+        const f = (k ? 0.3 : -0.15) * L, fx = ox + c * f, fz = oz - sn * f, fy = y + 0.05, fa = yaw + (k ? 0.7 : -0.8);
+        parts.push(P('cyl6', bark[(i + k) % 4], [fx + Math.cos(fa) * 0.12, fy + 0.03, fz - Math.sin(fa) * 0.12], [rad * 1.2, 0.3, rad * 1.2], [0, fa, Math.PI / 2 - 0.35]));
+        const lx = ox + c * L * (k ? 0.45 : -0.42), lz = oz - sn * L * (k ? 0.45 : -0.42);
+        if (r() < 0.8) parts.push(P('ico0', leaf[Math.floor(r() * 5)], [lx, y + 0.07 + r() * 0.06, lz], [0.26 + r() * 0.12, 0.11 + r() * 0.06, 0.16 + r() * 0.08], [r() * 0.4, yaw + r(), r() * 0.4]));
+      }
+    }
+    for (let i = 0; i < 4; i++) parts.push(P('ico0', leaf[i % 5], [(r() - 0.5) * 0.35, 0.16 + r() * 0.1, (r() - 0.5) * 0.35], [0.24, 0.12, 0.18], [r(), r() * 6.28, r()])); // leaves caught in the middle of the heap
     return build(parts);
   });
   // a scoop of mulch or chips (a low lumpy mound), or a few splits of firewood: what a grapple or bucket carries

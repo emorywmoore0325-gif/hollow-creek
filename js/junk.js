@@ -66,7 +66,7 @@
     S.init = S.init || { n: Math.max(left, 1) };
     const metalAboard = S.trailers.reduce((a, t) => a + (t.cargo || []).filter((c) => c.kind === 'junk' && junkOf(c).metal).length, 0);
     return [{ label: 'Load out every piece of junk', n: S.init.n - left, of: S.init.n, left },
-      { label: `Tip: metal pays at the salvage yard${metalAboard ? ` (${metalAboard} aboard)` : ''}`, n: 1, of: 1 }];
+      { label: `Tip: metal pays at the salvage yard${metalAboard ? ` (${metalAboard} aboard)` : ''}`, n: 1, of: 1, note: true }];
   };
 
   // ---------- by hand: E on foot beside a junk piece tosses it into a dump box parked close by ----------

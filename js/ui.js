@@ -718,6 +718,7 @@
       setText($('h-jobname'), `${HC.JOBS[S.job.type].name} · ${S.job.client}`);
       objHTML = (S.stage === 'travel' ? `<li class="meta"><span>Drive to ${esc(S.job.address)}</span><b>${Math.round(distTo(S))} m</b></li>` : '') +
         ob.list.map((o) => {
+          if (o.note) return `<li class="meta"><span>${esc(o.label)}</span><b></b></li>`; // a tip, not a task
           const done = o.n >= o.of;
           const cnt = o.left !== undefined ? (done ? 'done' : `${o.left} left`) : `${o.n}/${o.of}`;
           return `<li class="${done ? 'done' : ''} ${o.optional ? 'opt' : ''}"><i></i><span>${esc(o.label)}${o.optional ? ` (+${HC.money(o.bonus)} each)` : ''}</span><b>${cnt}</b></li>`;
