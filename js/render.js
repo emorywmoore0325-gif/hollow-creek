@@ -813,8 +813,9 @@
       // bumper: chrome face, black valance, tow hooks
       Pm('box', COL.chrome, [x0 + 0.1, hy - 0.16, 0], [0.18, 0.26, w * 1.03]), Pm('box', trimC, [x0 + 0.04, hy - 0.34, 0], [0.12, 0.1, w * 0.9]),
       ...[1, -1].map((s) => Pm('box', '#c22', [x0 + 0.17, hy - 0.22, s * w * 0.3], [0.06, 0.05, 0.05])),
-      // cab with rounded roof edges and a roof cap
+      // cab with rounded roof edges and a roof cap; the doors and rockers carry on down to the frame (no daylight under the cab)
       Pm('box', color, [cx, cy + ch / 2, 0], [cabL, ch, w]),
+      ...(cy - (hy - 0.19) > 0.02 ? [Pm('box', HC.shade(color, -0.05), [cx, (hy - 0.19 + cy) / 2, 0], [cabL - 0.04, cy - (hy - 0.19), w - 0.02]), ...[1, -1].map((s) => Pm('box', trimC, [cx, hy - 0.16, s * (w / 2 + 0.005)], [cabL - 0.1, 0.06, 0.02]))] : []),
       Pm('box', color, [cx, roofY + 0.02, 0], [cabL - 0.06, 0.06, w - 0.3]), ...[1, -1].map((s) => Pm('cyl', color, [cx, roofY - 0.05, s * (w / 2 - 0.13)], [0.26, cabL - 0.02, 0.26], [0, 0, X])),
       // windshield (leaning back) with a black frame
       Pm('box', tint, [front + 0.02, cy + ch * 0.66, 0], [0.04, ch * 0.5, w * 0.86], [0, 0, 0.14]),
@@ -974,6 +975,7 @@
     const p = [Pm('box', COL.black, [-0.2, 0.68, 0], [6.3, 0.22, 0.9]),
       ...truckCabM(3.35, c, { hood: 1.25, cabL: 2.5, w: 1.98, hy: 0.95, cy: 1.05, ch: 1.0 }),
       Pm('box', COL.frame, [-1.6, 1.0, 0], [2.7, 0.14, 2.3]), Pm('box', '#3a3d42', [-1.6, 1.08, 0], [2.6, 0.02, 2.2]),
+      Pm('box', COL.frame, [-1.6, 0.86, 0], [2.6, 0.14, 0.95]), ...[-0.7, -1.6, -2.5].map((x) => Pm('box', COL.frame, [x, 0.87, 0], [0.1, 0.12, 2.1])), // the deck sits on sills and crossmembers bolted to the frame
       Pm('box', COL.frame, [-0.3, 1.45, 0], [0.08, 0.75, 2.1]),
       ...[-0.45, -0.25].map((x) => Pm('box', COL.frame, [x, 1.75, 0], [0.04, 0.04, 2.1])),
       Pm('box', '#b9bec5', [-0.55, 0.62, 0.85], [0.5, 0.45, 0.35]), Pm('box', '#b9bec5', [-0.55, 0.62, -0.85], [0.5, 0.45, 0.35]),
