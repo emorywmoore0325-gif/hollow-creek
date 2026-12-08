@@ -7,7 +7,7 @@
 <script>
 const W = innerWidth, H = innerHeight;
 const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
-r.setSize(W, H); r.setPixelRatio(1);
+r.setSize(W, H); r.setPixelRatio(Math.min(2, devicePixelRatio || 1));
 r.outputEncoding = THREE.sRGBEncoding; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.0;
 r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.physicallyCorrectLights = true;
 document.body.appendChild(r.domElement);
@@ -41,8 +41,18 @@ if (night) { HC.F350.setLights({ head: true, rock: true, cab: true });
   for (const s of [1, -1]) { const l = new THREE.SpotLight(0xfff2dc, 600, 30, 0.45, 0.6, 2); l.position.set(2.9, 1.22, s * 0.7); l.target.position.set(12, 0, s * 1.2); l.castShadow = true; scene.add(l, l.target); }
   for (const x of [2.0, -2.0]) for (const s of [1, -1]) { const p = new THREE.PointLight(0xffffff, 4, 2.5, 2); p.position.set(x, 1.05, s * 0.9); scene.add(p); } }
 const cam = new THREE.PerspectiveCamera(30, W / H, 0.05, 200);
-window.view = (px, py, pz, tx = 0, ty = 0.95, tz = 0, fov = 30) => { cam.fov = fov; cam.aspect = W / H; cam.updateProjectionMatrix(); cam.position.set(px, py, pz); cam.lookAt(tx, ty, tz); r.render(scene, cam); return true; };
+window.view = (px, py, pz, tx = 0, ty = 0.95, tz = 0, fov = 30) => { cam.fov = fov; cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); cam.position.set(px, py, pz); cam.lookAt(tx, ty, tz); r.render(scene, cam); return true; };
 window.steer = (a) => { truck.traverse((o) => { if (o.userData.wheel && o.userData.wheel.front) o.rotation.y = a; }); };
 window.stats = () => { let tri = 0, meshes = 0; truck.traverse((o) => { if (o.isMesh) { meshes++; const g = o.geometry; tri += (g.index ? g.index.count : g.attributes.position.count) / 3; } }); return { tri: Math.round(tri), meshes }; };
 window.READY = true;
+/* drag to turn around the truck, wheel or pinch to zoom; the night view is at #night */
+let yaw = -0.6, pitch = 0.18, dist = 11, drag = null, auto = !location.search.includes('still');
+const orbit = () => view(Math.cos(yaw) * Math.cos(pitch) * dist, 0.95 + Math.sin(pitch) * dist, Math.sin(yaw) * Math.cos(pitch) * dist, 0, 0.95, 0, 32);
+addEventListener('pointerdown', (e) => { drag = [e.clientX, e.clientY]; auto = false; });
+addEventListener('pointerup', () => { drag = null; });
+addEventListener('pointermove', (e) => { if (!drag) return; yaw += (e.clientX - drag[0]) * 0.008; pitch = Math.max(0.02, Math.min(1.2, pitch + (e.clientY - drag[1]) * 0.006)); drag = [e.clientX, e.clientY]; orbit(); });
+addEventListener('wheel', (e) => { dist = Math.max(4, Math.min(25, dist * (1 + Math.sign(e.deltaY) * 0.08))); orbit(); }, { passive: true });
+addEventListener('resize', () => { r.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; orbit(); });
+(function spin() { if (auto && !navigator.webdriver) { yaw += 0.004; orbit(); } requestAnimationFrame(spin); })();
+orbit();
 </script></body></html>
