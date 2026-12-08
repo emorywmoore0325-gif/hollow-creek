@@ -66,4 +66,8 @@
     }
     return baseHint.apply(this, arguments);
   };
+  // firewood delivery: the Firewood Yard's processor or a towable splitter both make the wood, so either one qualifies you for the job
+  HC.KIND_ALIAS.firewood = ['fwproc', 'splitter'];
+  { const baseLabel = HC.needLabel; HC.needLabel = (k) => (k === 'firewood' ? 'Firewood processor or log splitter' : baseLabel(k)); }
+  Object.assign(HC.JOBS.firewood_delivery, { needs: ['firewood'], blurb: 'Split firewood (at your Firewood Yard, or on your own log splitter), haul it out and dump it in the marked spot beside the drive.' });
 })();
