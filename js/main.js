@@ -99,8 +99,12 @@
     document.getElementById('screen').innerHTML = '<div class="modal"><h2>3D engine missing</h2><p>lib/three.min.js did not load. Keep the lib folder next to index.html.</p></div>';
     return;
   }
-  HC.Render.init(canvas);
-  HC.UI.init();
-  HC.UI.title();
-  requestAnimationFrame(loop);
+  // let the loading card paint first: building the county takes a few seconds
+  requestAnimationFrame(() => setTimeout(() => {
+    HC.Render.init(canvas);
+    HC.UI.init();
+    HC.UI.title();
+    window.HC_READY = true;
+    requestAnimationFrame(loop);
+  }, 30));
 })();
