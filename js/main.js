@@ -99,9 +99,26 @@
     document.getElementById('screen').innerHTML = '<div class="modal"><h2>3D engine missing</h2><p>lib/three.min.js did not load. Keep the lib folder next to index.html.</p></div>';
     return;
   }
+  // the browser won't give the game 3D graphics: say how to switch it back on, instead of a bare error
+  function noWebGL() {
+    window.HC_READY = true;
+    screenEl.hidden = false; screenEl.className = 'screen dim';
+    screenEl.innerHTML = `<div class="modal wide"><h2>Your browser turned off 3D graphics</h2>
+      <p>Hollow Creek needs WebGL (3D in the browser), and this browser refused to start it. Your saved companies are safe. Usually one of these fixes it:</p>
+      <ol style="margin:0;padding-left:20px;line-height:1.55">
+        <li><b>Restart the browser completely.</b> If Chrome says "New Chrome available", click it to update and relaunch. After a graphics crash Chrome blocks 3D until it restarts.</li>
+        <li><b>Turn on hardware acceleration.</b> In Chrome: Settings, System, "Use graphics acceleration when available" on, then Relaunch.</li>
+        <li><b>Check</b> <code>chrome://gpu</code> in the address bar: "WebGL" should say "Hardware accelerated".</li>
+        <li><b>Update your graphics driver</b>, or try another browser (Edge or Firefox).</li>
+      </ol>
+      <button class="btn primary" onclick="location.reload()">Try again</button></div>`;
+  }
   // let the loading card paint first: building the county takes a few seconds
   requestAnimationFrame(() => setTimeout(() => {
-    HC.Render.init(canvas);
+    try { HC.Render.init(canvas); } catch (e) {
+      if (e && e.message === 'NO_WEBGL') { noWebGL(); return; }
+      throw e;
+    }
     HC.UI.init();
     HC.UI.title();
     window.HC_READY = true;

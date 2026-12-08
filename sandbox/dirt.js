@@ -270,7 +270,9 @@
 
   // ---------- renderer ----------
   const canvas = $('c');
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  let renderer = null; // the plainest settings the browser will accept
+  for (const o of [{ antialias: true }, { antialias: false }, { antialias: false, powerPreference: 'low-power', failIfMajorPerformanceCaveat: false }]) { try { renderer = new THREE.WebGLRenderer(Object.assign({ canvas }, o)); break; } catch (e) { /* next */ } }
+  if (!renderer) { document.body.insertAdjacentHTML('beforeend', '<div style="position:fixed;inset:0;display:grid;place-items:center;background:#1e3418;color:#f2e6c9;font:16px/1.5 sans-serif;padding:20px;text-align:center"><div><h2>Your browser turned off 3D graphics</h2><p>Restart the browser (update it if it asks), and make sure Settings, System, "Use graphics acceleration" is on.</p></div></div>'); return; }
   renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.95;

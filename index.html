@@ -6,13 +6,13 @@
 <title>Hollow Creek: Land &amp; Timber</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bitter:wght@600;800&family=Work+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
-<link rel="stylesheet" href="css/style.css?v=20261208a">
+<link rel="stylesheet" href="css/style.css?v=20261208b">
 </head>
 <body>
 <canvas id="game" aria-label="Hollow Creek 3D view"></canvas>
 <canvas id="overlay" aria-hidden="true"></canvas>
 <div id="hud" hidden></div>
-<div id="screen" class="screen"><div class="modal" id="boot-card"><h2>Loading Hollow Creek</h2><p id="boot-msg">Building the county: roads, yards and a few thousand trees. This takes a few seconds.</p></div></div>
+<div id="screen" class="screen dim"><div class="modal" id="boot-card"><h2>Loading Hollow Creek</h2><p id="boot-msg">Building the county: roads, yards and a few thousand trees. This takes a few seconds.</p></div></div>
 <script>
 /* if anything fails while the game starts, say so on screen instead of leaving a blank page */
 (function () {
@@ -20,7 +20,7 @@
   function fail(msg, where) {
     if (shown) return; shown = true;
     var el = document.getElementById('screen'); if (!el) return;
-    el.hidden = false;
+    el.hidden = false; el.className = "screen dim";
     el.innerHTML = '<div class="modal"><h2>The game hit a problem</h2>' +
       '<p>Something went wrong while it loaded. A reload usually fixes it (it fetches fresh copies of every file).</p>' +
       '<p style="font:500 12px/1.4 monospace;background:#0001;padding:8px;border-radius:3px;word-break:break-word">' +
@@ -32,42 +32,42 @@
 })();
 </script>
 
-<script src="lib/three.min.js?v=20261208a"></script>
-  <script src="lib/peerjs.min.js?v=20261208a"></script>
-<script src="js/util.js?v=20261208a"></script>
-<script src="js/audio.js?v=20261208a"></script>
-<script src="js/data.js?v=20261208a"></script>
-<script src="js/save.js?v=20261208a"></script>
-<script src="js/lot.js?v=20261208a"></script>
-<script src="js/world.js?v=20261208a"></script>
-<script src="js/units.js?v=20261208a"></script>
-<script src="js/equipment.js?v=20261208a"></script>
-<script src="js/game.js?v=20261208a"></script>
-<script src="js/jobs.js?v=20261208a"></script>
-<script src="js/storms.js?v=20261208a"></script>
-<script src="js/market.js?v=20261208a"></script>
-  <script src="js/landscape.js?v=20261208a"></script>
-  <script src="js/physics.js?v=20261208a"></script>
-  <script src="js/splitter.js?v=20261208a"></script>
-  <script src="js/realism.js?v=20261208a"></script>
-  <script src="js/wearout.js?v=20261208a"></script>
-<script src="js/render.js?v=20261208a"></script>
-<script src="js/ui.js?v=20261208a"></script>
-<script src="js/net.js?v=20261208a"></script>
-<script src="js/housing.js?v=20261208a"></script>
-<script src="js/interior.js?v=20261208a"></script>
-<script src="js/seasons.js?v=20261208a"></script>
-<script src="js/rollback.js?v=20261208a"></script>
-<script src="js/fuelcans.js?v=20261208a"></script>
-<script src="js/toolbed.js?v=20261208a"></script>
-<script src="js/vehmods.js?v=20261208a"></script>
-<script src="js/devjobs.js?v=20261208a"></script>
-<script src="js/junk.js?v=20261208a"></script>
-<script src="js/leaves.js?v=20261208a"></script>
-<script src="js/bucket.js?v=20261208a"></script>
-  <script src="js/crewjobs.js?v=20261208a"></script>
-  <script src="js/shopbay.js?v=20261208a"></script>
-  <script src="js/clients.js?v=20261208a"></script>
-<script src="js/main.js?v=20261208a"></script>
+<script src="lib/three.min.js?v=20261208b"></script>
+  <script src="lib/peerjs.min.js?v=20261208b"></script>
+<script src="js/util.js?v=20261208b"></script>
+<script src="js/audio.js?v=20261208b"></script>
+<script src="js/data.js?v=20261208b"></script>
+<script src="js/save.js?v=20261208b"></script>
+<script src="js/lot.js?v=20261208b"></script>
+<script src="js/world.js?v=20261208b"></script>
+<script src="js/units.js?v=20261208b"></script>
+<script src="js/equipment.js?v=20261208b"></script>
+<script src="js/game.js?v=20261208b"></script>
+<script src="js/jobs.js?v=20261208b"></script>
+<script src="js/storms.js?v=20261208b"></script>
+<script src="js/market.js?v=20261208b"></script>
+  <script src="js/landscape.js?v=20261208b"></script>
+  <script src="js/physics.js?v=20261208b"></script>
+  <script src="js/splitter.js?v=20261208b"></script>
+  <script src="js/realism.js?v=20261208b"></script>
+  <script src="js/wearout.js?v=20261208b"></script>
+<script src="js/render.js?v=20261208b"></script>
+<script src="js/ui.js?v=20261208b"></script>
+<script src="js/net.js?v=20261208b"></script>
+<script src="js/housing.js?v=20261208b"></script>
+<script src="js/interior.js?v=20261208b"></script>
+<script src="js/seasons.js?v=20261208b"></script>
+<script src="js/rollback.js?v=20261208b"></script>
+<script src="js/fuelcans.js?v=20261208b"></script>
+<script src="js/toolbed.js?v=20261208b"></script>
+<script src="js/vehmods.js?v=20261208b"></script>
+<script src="js/devjobs.js?v=20261208b"></script>
+<script src="js/junk.js?v=20261208b"></script>
+<script src="js/leaves.js?v=20261208b"></script>
+<script src="js/bucket.js?v=20261208b"></script>
+  <script src="js/crewjobs.js?v=20261208b"></script>
+  <script src="js/shopbay.js?v=20261208b"></script>
+  <script src="js/clients.js?v=20261208b"></script>
+<script src="js/main.js?v=20261208b"></script>
 </body>
 </html>

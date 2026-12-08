@@ -2576,7 +2576,12 @@
 
   // ---------- init ----------
   function init(canvas) {
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    // ask for 3D the normal way first; if the browser says no, try plainer settings before giving up
+    const tries = [{ antialias: true }, { antialias: false }, { antialias: false, powerPreference: 'low-power', failIfMajorPerformanceCaveat: false }, { antialias: false, powerPreference: 'low-power', precision: 'mediump', depth: true, stencil: false }];
+    let lastErr = null;
+    for (const o of tries) { try { renderer = new THREE.WebGLRenderer(Object.assign({ canvas }, o)); break; } catch (e) { lastErr = e; renderer = null; } }
+    if (!renderer) { const e = new Error('NO_WEBGL'); e.cause = lastErr; throw e; }
+    canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (HC.UI && HC.UI.toast) HC.UI.toast('The graphics card reset. Save (Company tab) and reload the page if the picture stays frozen.', 'warn'); });
     renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
