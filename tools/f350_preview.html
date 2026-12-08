@@ -1,0 +1,48 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Truck Preview</title>
+<style>html,body{margin:0;background:#9aa3a8;overflow:hidden}canvas{display:block}</style></head>
+<body>
+<script src="../lib/three.min.js"></script>
+<script src="../js/f350.js"></script>
+<script>
+const W = innerWidth, H = innerHeight;
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+r.setSize(W, H); r.setPixelRatio(1);
+r.outputEncoding = THREE.sRGBEncoding; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.0;
+r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.physicallyCorrectLights = true;
+document.body.appendChild(r.domElement);
+const scene = new THREE.Scene();
+// sky env for reflections: gradient sky with a bright sun patch and a darker ground
+function skyScene(night) {
+  const s = new THREE.Scene();
+  const g = new THREE.SphereGeometry(50, 64, 32), c = [], p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) { const y = p.getY(i) / 50, x = p.getX(i) / 50, z = p.getZ(i) / 50;
+    let col;
+    if (night) col = y > 0 ? [0.02, 0.03, 0.06] : [0.01, 0.01, 0.012];
+    else if (y > 0) { const t = Math.pow(y, 0.5); col = [0.95 - 0.55 * t, 0.97 - 0.4 * t, 1.0 - 0.12 * t]; const sun = Math.max(0, x * 0.5 + y * 0.6 + z * 0.62); col = col.map((v) => v + Math.pow(sun, 60) * 30); }
+    else { const t = Math.min(1, -y * 3); col = [0.3 - 0.18 * t, 0.29 - 0.18 * t, 0.26 - 0.16 * t]; }
+    if (!night && y > -0.02 && y < 0.12 + 0.06 * Math.sin(Math.atan2(z, x) * 7)) col = [0.12, 0.13, 0.11]; /* tree line on the horizon */
+    c.push(...col); }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
+  s.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })));
+  return s;
+}
+const pm = new THREE.PMREMGenerator(r);
+const night = location.hash.includes('night');
+scene.environment = pm.fromScene(skyScene(night), 0.02).texture;
+scene.background = new THREE.Color(night ? 0x05070b : 0x9fb0bd);
+const floor = new THREE.Mesh(new THREE.CircleGeometry(40, 64), new THREE.MeshStandardMaterial({ color: night ? 0x1a1a1a : 0x6d6a63, roughness: 0.95 }));
+floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+const sun = new THREE.DirectionalLight(0xfff4e6, night ? 0.05 : 3.2); sun.position.set(6, 10, 7); sun.castShadow = true;
+sun.shadow.mapSize.set(4096, 4096); Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 1, far: 40 }); sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.02;
+scene.add(sun); scene.add(new THREE.HemisphereLight(night ? 0x5a6a90 : 0xdfe8f0, 0x4a463e, night ? 0.25 : 0.5)); if (night) { const moon = new THREE.DirectionalLight(0x8fa4d0, 0.35); moon.position.set(-4, 8, -6); scene.add(moon); }
+const truck = HC.F350.build(); scene.add(truck);
+if (night) { HC.F350.setLights({ head: true, rock: true, cab: true });
+  for (const s of [1, -1]) { const l = new THREE.SpotLight(0xfff2dc, 600, 30, 0.45, 0.6, 2); l.position.set(2.9, 1.22, s * 0.7); l.target.position.set(12, 0, s * 1.2); l.castShadow = true; scene.add(l, l.target); }
+  for (const x of [2.0, -2.0]) for (const s of [1, -1]) { const p = new THREE.PointLight(0xffffff, 4, 2.5, 2); p.position.set(x, 1.05, s * 0.9); scene.add(p); } }
+const cam = new THREE.PerspectiveCamera(30, W / H, 0.05, 200);
+window.view = (px, py, pz, tx = 0, ty = 0.95, tz = 0, fov = 30) => { cam.fov = fov; cam.aspect = W / H; cam.updateProjectionMatrix(); cam.position.set(px, py, pz); cam.lookAt(tx, ty, tz); r.render(scene, cam); return true; };
+window.steer = (a) => { truck.traverse((o) => { if (o.userData.wheel && o.userData.wheel.front) o.rotation.y = a; }); };
+window.stats = () => { let tri = 0, meshes = 0; truck.traverse((o) => { if (o.isMesh) { meshes++; const g = o.geometry; tri += (g.index ? g.index.count : g.attributes.position.count) / 3; } }); return { tri: Math.round(tri), meshes }; };
+window.READY = true;
+</script></body></html>
