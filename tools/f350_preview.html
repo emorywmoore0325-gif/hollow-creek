@@ -20,7 +20,7 @@ function skyScene(night) {
     let col;
     if (night) col = y > 0 ? [0.02, 0.03, 0.06] : [0.01, 0.01, 0.012];
     else if (y > 0) { const t = Math.pow(y, 0.5); col = [0.95 - 0.55 * t, 0.97 - 0.4 * t, 1.0 - 0.12 * t]; const sun = Math.max(0, x * 0.5 + y * 0.6 + z * 0.62); col = col.map((v) => v + Math.pow(sun, 60) * 30); }
-    else { const t = Math.min(1, -y * 3); col = [0.16 - 0.1 * t, 0.155 - 0.1 * t, 0.14 - 0.09 * t]; }
+    else { const t = Math.min(1, -y * 3); col = [0.4 - 0.22 * t, 0.4 - 0.22 * t, 0.385 - 0.21 * t]; }
     if (!night && y > -0.02 && y < 0.12 + 0.06 * Math.sin(Math.atan2(z, x) * 7)) col = [0.12, 0.13, 0.11]; /* tree line on the horizon */
     c.push(...col); }
   g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
